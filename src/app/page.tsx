@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -131,7 +132,6 @@ function ChatPageContent() {
       if (db && user?.uid) {
         const messagesRef = collection(db, 'users', user.uid, 'conversations', conversationId, 'messages');
         
-        // Add AI message using non-blocking utility
         addDocumentNonBlocking(messagesRef, {
           conversationId,
           userId: user.uid,
@@ -148,7 +148,11 @@ function ChatPageContent() {
       console.error('AI Flow Error:', error);
       
       // Handle Quota/Rate Limit Errors specifically
-      const isQuotaError = error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('quota');
+      const errorMsg = error.message || "";
+      const isQuotaError = errorMsg.includes('429') || 
+                           errorMsg.includes('RESOURCE_EXHAUSTED') || 
+                           errorMsg.includes('quota') ||
+                           errorMsg.includes('Too Many Requests');
       
       toast({
         variant: "destructive",
@@ -192,8 +196,6 @@ function ChatPageContent() {
   const handleContainerClick = () => {
     if (isMobile && openMobile) {
       setOpenMobile(false)
-    } else if (!isMobile && !open) {
-      // already closed
     } else if (!isMobile && open) {
         setOpen(false)
     }
@@ -212,13 +214,9 @@ function ChatPageContent() {
   return (
     <>
       <AppSidebar activeId={activeId} setActiveId={setActiveId} />
-      <SidebarInset 
-        className="flex flex-col h-screen overflow-hidden bg-background"
-        onClick={handleContainerClick}
-      >
+      <SidebarInset className="flex flex-col h-screen overflow-hidden bg-background">
         <header 
           className="flex h-14 items-center gap-4 border-b bg-card/30 px-4 backdrop-blur-md sticky top-0 z-10"
-          onClick={(e) => e.stopPropagation()}
         >
           <SidebarTrigger />
           <div className="flex-1 min-w-0">
@@ -234,7 +232,10 @@ function ChatPageContent() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-hidden flex flex-col relative">
+        <main 
+          className="flex-1 overflow-hidden flex flex-col relative"
+          onClick={handleContainerClick}
+        >
           <ScrollArea ref={scrollRef} className="flex-1">
             <div className="flex flex-col min-h-full">
               {!messages || messages.length === 0 ? (
