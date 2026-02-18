@@ -146,10 +146,16 @@ function ChatPageContent() {
       }
     } catch (error: any) {
       console.error('AI Flow Error:', error);
+      
+      // Handle Quota/Rate Limit Errors specifically
+      const isQuotaError = error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('quota');
+      
       toast({
         variant: "destructive",
-        title: "AI Response Error",
-        description: "Failed to get a response from the AI. Please check your connection."
+        title: isQuotaError ? "AI is catching its breath" : "AI Response Error",
+        description: isQuotaError 
+          ? "We've hit the free tier limit. Please wait a minute before sending another message." 
+          : "Failed to get a response from the AI. Please check your connection."
       });
     } finally {
       setIsTyping(false)
@@ -186,8 +192,10 @@ function ChatPageContent() {
   const handleContainerClick = () => {
     if (isMobile && openMobile) {
       setOpenMobile(false)
+    } else if (!isMobile && !open) {
+      // already closed
     } else if (!isMobile && open) {
-      setOpen(false)
+        setOpen(false)
     }
   }
 
