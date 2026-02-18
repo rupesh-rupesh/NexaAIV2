@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview This file defines a Genkit flow for generating AI conversational responses.
@@ -13,7 +12,8 @@ import {z} from 'genkit';
 
 const AttachmentSchema = z.object({
   url: z.string().describe("The file as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
-  type: z.string().describe("The MIME type of the file.")
+  type: z.string().describe("The MIME type of the file."),
+  isImage: z.boolean().optional().describe("Whether or not the attachment is an image.")
 });
 
 const AiConversationalResponseInputSchema = z.object({
@@ -48,7 +48,7 @@ Current Conversation Context:
 The user has attached the following files:
 {{#each attachments}}
 - File with MIME type: {{{this.type}}}
-{{#if (eq (substring this.type 0 5) "image")}}
+{{#if this.isImage}}
   {{media url=this.url}}
 {{/if}}
 {{/each}}

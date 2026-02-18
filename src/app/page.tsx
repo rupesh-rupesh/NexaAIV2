@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -15,11 +14,13 @@ import { Card } from '@/components/ui/card'
 import { Toaster } from '@/components/ui/toaster'
 import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { collection, query, orderBy, doc, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { useToast } from '@/hooks/use-toast'
 
 export default function ChatPage() {
   const { user, isUserLoading } = useUser()
   const router = useRouter()
   const db = useFirestore()
+  const { toast } = useToast()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -103,7 +104,11 @@ export default function ChatPage() {
       const result = await aiConversationalResponse({
         message: userMessage,
         conversationHistory: history,
-        attachments: attachments?.map(a => ({ url: a.url, type: a.type }))
+        attachments: attachments?.map(a => ({ 
+          url: a.url, 
+          type: a.type,
+          isImage: a.type.startsWith('image/')
+        }))
       })
 
       if (db && user?.uid) {
@@ -117,8 +122,13 @@ export default function ChatPage() {
           timestamp: new Date().toISOString()
         });
       }
-    } catch (error) {
-      // Error is handled by global error listener
+    } catch (error: any) {
+      console.error('AI Flow Error:', error);
+      toast({
+        variant: "destructive",
+        title: "AI Response Error",
+        description: "Failed to get a response from the AI. Please try again later."
+      });
     } finally {
       setIsTyping(false)
     }
