@@ -11,8 +11,8 @@ import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-
 import { Sparkles, MessageSquarePlus, Zap, Code, Search, ArrowRight, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Toaster } from '@/components/ui/toaster'
-import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
-import { collection, query, orderBy, doc, serverTimestamp, updateDoc, addDoc } from 'firebase/firestore'
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase'
+import { collection, query, orderBy, doc, serverTimestamp } from 'firebase/firestore'
 import { useToast } from '@/hooks/use-toast'
 
 function ChatPageContent() {
@@ -72,7 +72,7 @@ function ChatPageContent() {
     
     let currentActiveId = activeId;
 
-    // Create conversation if it doesn't exist (failsafe, usually created in sidebar)
+    // Create conversation if it doesn't exist
     if (!currentActiveId) {
       const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
       currentActiveId = newConvRef.id;
@@ -91,8 +91,8 @@ function ChatPageContent() {
 
     const messagesRef = collection(db, 'users', user.uid, 'conversations', currentActiveId, 'messages');
     
-    // Add user message
-    addDoc(messagesRef, {
+    // Add user message using non-blocking utility
+    addDocumentNonBlocking(messagesRef, {
       conversationId: currentActiveId,
       userId: user.uid,
       senderType: 'user',
@@ -102,7 +102,7 @@ function ChatPageContent() {
     });
 
     // Update conversation timestamp
-    updateDoc(doc(db, 'users', user.uid, 'conversations', currentActiveId), {
+    updateDocumentNonBlocking(doc(db, 'users', user.uid, 'conversations', currentActiveId), {
       updatedAt: serverTimestamp()
     });
 
@@ -130,7 +130,9 @@ function ChatPageContent() {
 
       if (db && user?.uid) {
         const messagesRef = collection(db, 'users', user.uid, 'conversations', conversationId, 'messages');
-        addDoc(messagesRef, {
+        
+        // Add AI message using non-blocking utility
+        addDocumentNonBlocking(messagesRef, {
           conversationId,
           userId: user.uid,
           senderType: 'ai',
@@ -138,7 +140,7 @@ function ChatPageContent() {
           timestamp: new Date().toISOString()
         });
         
-        updateDoc(doc(db, 'users', user.uid, 'conversations', conversationId), {
+        updateDocumentNonBlocking(doc(db, 'users', user.uid, 'conversations', conversationId), {
           updatedAt: serverTimestamp()
         });
       }
@@ -147,7 +149,7 @@ function ChatPageContent() {
       toast({
         variant: "destructive",
         title: "AI Response Error",
-        description: "Failed to get a response from the AI. Please try again later."
+        description: "Failed to get a response from the AI. Please check your connection."
       });
     } finally {
       setIsTyping(false)
@@ -180,7 +182,8 @@ function ChatPageContent() {
     await generateAIResponse(activeId, lastUserMessage, lastAttachments)
   }
 
-  const handleContentClick = () => {
+  // Handle sidebar closing logic
+  const handleContainerClick = () => {
     if (isMobile && openMobile) {
       setOpenMobile(false)
     } else if (!isMobile && open) {
@@ -201,8 +204,14 @@ function ChatPageContent() {
   return (
     <>
       <AppSidebar activeId={activeId} setActiveId={setActiveId} />
-      <SidebarInset className="flex flex-col h-screen overflow-hidden bg-background">
-        <header className="flex h-14 items-center gap-4 border-b bg-card/30 px-4 backdrop-blur-md sticky top-0 z-10">
+      <SidebarInset 
+        className="flex flex-col h-screen overflow-hidden bg-background"
+        onClick={handleContainerClick}
+      >
+        <header 
+          className="flex h-14 items-center gap-4 border-b bg-card/30 px-4 backdrop-blur-md sticky top-0 z-10"
+          onClick={(e) => e.stopPropagation()}
+        >
           <SidebarTrigger />
           <div className="flex-1 min-w-0">
             <h1 className="text-sm font-bold truncate">
@@ -213,14 +222,11 @@ function ChatPageContent() {
              <div className="hidden sm:flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <Zap className="h-3.5 w-3.5" />
              </div>
-             <span className="hidden sm:inline text-xs font-semibold text-muted-foreground">GPT-4o Model</span>
+             <span className="hidden sm:inline text-xs font-semibold text-muted-foreground">Pro Model</span>
           </div>
         </header>
 
-        <main 
-          className="flex-1 overflow-hidden flex flex-col relative"
-          onClick={handleContentClick}
-        >
+        <main className="flex-1 overflow-hidden flex flex-col relative">
           <ScrollArea ref={scrollRef} className="flex-1">
             <div className="flex flex-col min-h-full">
               {!messages || messages.length === 0 ? (
