@@ -3,19 +3,27 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
-import { initiateEmailSignIn, initiateEmailSignUp, initiateAnonymousSignIn, initiateGoogleSignIn } from '@/firebase/non-blocking-login';
+import { 
+  initiateEmailSignIn, 
+  initiateEmailSignUp, 
+  initiateAnonymousSignIn, 
+  initiateGoogleSignIn,
+  initiatePasswordReset 
+} from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Zap, Loader2, Chrome } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
   const auth = useAuth();
   const router = useRouter();
 
@@ -37,9 +45,29 @@ export default function LoginPage() {
     initiateEmailSignUp(auth, email, password);
   };
 
-  const handleGoogleSignIn = () => {
+  const handleGoogleSignIn = async () => {
     setIsLoading(true);
-    initiateGoogleSignIn(auth);
+    try {
+      const result = await initiateGoogleSignIn(auth);
+      const userEmail = result.user.email;
+      
+      if (userEmail) {
+        // Send reset email so user can set a password for this account
+        await initiatePasswordReset(auth, userEmail);
+        toast({
+          title: "Google Sign-In Successful",
+          description: "A password reset link has been sent to your email so you can set an account password.",
+        });
+      }
+    } catch (error: any) {
+      console.error("Google Sign-In Error:", error);
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: error.message || "Could not sign in with Google.",
+      });
+      setIsLoading(false);
+    }
   };
 
   const handleAnonymousSignIn = () => {
