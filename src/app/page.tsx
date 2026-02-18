@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -92,7 +91,7 @@ function ChatPageContent() {
 
     const messagesRef = collection(db, 'users', user.uid, 'conversations', currentActiveId, 'messages');
     
-    // Add user message using non-blocking utility
+    // Add user message
     addDocumentNonBlocking(messagesRef, {
       conversationId: currentActiveId,
       userId: user.uid,
@@ -147,19 +146,19 @@ function ChatPageContent() {
     } catch (error: any) {
       console.error('AI Flow Error:', error);
       
-      // Handle Quota/Rate Limit Errors specifically
       const errorMsg = error.message || "";
       const isQuotaError = errorMsg.includes('429') || 
                            errorMsg.includes('RESOURCE_EXHAUSTED') || 
                            errorMsg.includes('quota') ||
-                           errorMsg.includes('Too Many Requests');
+                           errorMsg.includes('Too Many Requests') ||
+                           errorMsg.includes('QUOTA_EXCEEDED');
       
       toast({
         variant: "destructive",
-        title: isQuotaError ? "AI is catching its breath" : "AI Response Error",
+        title: isQuotaError ? "NexaAI is catching its breath" : "AI Response Error",
         description: isQuotaError 
           ? "We've hit the free tier limit. Please wait a minute before sending another message." 
-          : "Failed to get a response from the AI. Please check your connection."
+          : "Failed to get a response from NexaAI. Please check your connection."
       });
     } finally {
       setIsTyping(false)
@@ -192,12 +191,11 @@ function ChatPageContent() {
     await generateAIResponse(activeId, lastUserMessage, lastAttachments)
   }
 
-  // Handle sidebar closing logic
   const handleContainerClick = () => {
     if (isMobile && openMobile) {
       setOpenMobile(false)
     } else if (!isMobile && open) {
-        setOpen(false)
+      setOpen(false)
     }
   }
 
@@ -216,9 +214,10 @@ function ChatPageContent() {
       <AppSidebar activeId={activeId} setActiveId={setActiveId} />
       <SidebarInset className="flex flex-col h-screen overflow-hidden bg-background">
         <header 
-          className="flex h-14 items-center gap-4 border-b bg-card/30 px-4 backdrop-blur-md sticky top-0 z-10"
+          className="flex h-14 items-center gap-4 border-b bg-card/30 px-4 backdrop-blur-md sticky top-0 z-10 cursor-pointer"
+          onClick={handleContainerClick}
         >
-          <SidebarTrigger />
+          <SidebarTrigger onClick={(e) => e.stopPropagation()} />
           <div className="flex-1 min-w-0">
             <h1 className="text-sm font-bold truncate">
               {activeId ? activeTitle : "New Conversation"}
@@ -245,11 +244,11 @@ function ChatPageContent() {
                       <Zap className="h-10 w-10 text-primary" />
                     </div>
                     <div className="space-y-2">
-                      <h2 className="text-4xl font-extrabold tracking-tight">
+                      <h2 className="text-4xl font-extrabold tracking-tight text-foreground">
                         What can I help with?
                       </h2>
                       <p className="text-muted-foreground text-lg max-w-lg">
-                        Ask me anything, from coding questions to creative brainstorming.
+                        Ask NexaAI anything, from coding questions to creative brainstorming.
                       </p>
                     </div>
                   </div>

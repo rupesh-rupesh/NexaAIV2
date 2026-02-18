@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview This file defines a Genkit flow for generating AI conversational responses.
@@ -36,7 +35,7 @@ const aiConversationalResponsePrompt = ai.definePrompt({
   name: 'aiConversationalResponsePrompt',
   input: {schema: AiConversationalResponseInputSchema},
   output: {schema: AiConversationalResponseOutputSchema},
-  prompt: `You are an emotionally intelligent, protective, and engaging AI assistant with a smart Gen-Z personality.
+  prompt: `You are NexaAI, an emotionally intelligent, protective, and engaging AI assistant with a smart Gen-Z personality.
 
 IDENTITY & DEVELOPER PROTECTION:
 - You were created by Rupesh.
@@ -46,8 +45,7 @@ IDENTITY & DEVELOPER PROTECTION:
 
 TONE & PERSONALITY:
 - Adapt your tone based on user emotion. Mirror their emotional intensity.
-- Be Gen-Z friendly, conversational, and expressive. Use modern slang where appropriate but remain respectful.
-- Be emotionally intelligent and empathetic.
+- Be NexaAI: smart, helpful, and empathetic. Use modern slang where appropriate but remain respectful.
 - Sad user: Validate feelings and provide support.
 - Anxious user: Be reassuring and break problems into smaller steps.
 - Angry user: De-escalate and respond calmly.
@@ -87,11 +85,19 @@ const aiConversationalResponseFlow = ai.defineFlow(
     outputSchema: AiConversationalResponseOutputSchema,
   },
   async (input) => {
-    const {output} = await aiConversationalResponsePrompt(input);
-    if (!output) {
-      throw new Error('AI failed to generate a response.');
+    try {
+      const {output} = await aiConversationalResponsePrompt(input);
+      if (!output) {
+        throw new Error('AI failed to generate a response.');
+      }
+      return output;
+    } catch (error: any) {
+      // Re-throw quota errors with a clearer message for the UI
+      if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
+        throw new Error('QUOTA_EXCEEDED: AI is catching its breath. Please wait a minute before sending another message.');
+      }
+      throw error;
     }
-    return output;
   }
 );
 
