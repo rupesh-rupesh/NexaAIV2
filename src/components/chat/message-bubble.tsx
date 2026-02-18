@@ -1,19 +1,67 @@
+
 "use client"
 
+import { useState } from 'react'
 import { Message } from '@/lib/chat-store'
 import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import { PlaceHolderImages } from '@/lib/placeholder-images'
+import { Button } from '@/components/ui/button'
+import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2 } from 'lucide-react'
+import { textToSpeech } from '@/ai/flows/text-to-speech-flow'
+import { useToast } from '@/hooks/use-toast'
 
 interface MessageBubbleProps {
   message: Message
+  onRegenerate?: (messageId: string) => void
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const isAi = message.role === 'model'
+  const [copied, setCopied] = useState(false)
+  const [liked, setLiked] = useState<boolean | null>(null)
+  const [isSpeaking, setIsSpeaking] = useState(false)
+  const { toast } = useToast()
   
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || "https://picsum.photos/seed/user/100/100"
   const aiAvatar = PlaceHolderImages.find(img => img.id === 'ai-avatar')?.imageUrl || "https://picsum.photos/seed/ai/100/100"
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Could not copy message to clipboard."
+      })
+    }
+  }
+
+  const handleTTS = async () => {
+    if (isSpeaking) return
+    setIsSpeaking(true)
+    try {
+      const { media } = await textToSpeech(message.content)
+      const audio = new Audio(media)
+      audio.onended = () => setIsSpeaking(false)
+      audio.onerror = () => setIsSpeaking(false)
+      await audio.play()
+    } catch (err) {
+      console.error('TTS failed', err)
+      toast({
+        variant: "destructive",
+        title: "Audio failed",
+        description: "Could not generate speech for this message."
+      })
+      setIsSpeaking(false)
+    }
+  }
+
+  const handleLike = () => setLiked(prev => prev === true ? null : true)
+  const handleDislike = () => setLiked(prev => prev === false ? null : false)
 
   return (
     <div className={cn(
@@ -36,15 +84,68 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="text-sm font-semibold opacity-80">
-            {isAi ? "Chatty" : "You"}
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold opacity-80">
+              {isAi ? "Chatty" : "You"}
+            </div>
+            <div className="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+              {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </div>
           </div>
           <div className="prose prose-sm dark:prose-invert max-w-none text-base leading-relaxed break-words whitespace-pre-wrap">
             {message.content}
           </div>
-          <div className="mt-2 text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
-            {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-          </div>
+
+          {isAi && (
+            <div className="flex items-center gap-1 mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                onClick={handleCopy}
+                title="Copy to clipboard"
+              >
+                {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className={cn("h-8 w-8 text-muted-foreground hover:text-primary", isSpeaking && "animate-pulse text-primary")}
+                onClick={handleTTS}
+                disabled={isSpeaking}
+                title="Read aloud"
+              >
+                {isSpeaking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className={cn("h-8 w-8 text-muted-foreground hover:text-primary", liked === true && "text-primary bg-primary/10")}
+                onClick={handleLike}
+                title="Like"
+              >
+                <ThumbsUp className={cn("h-4 w-4", liked === true && "fill-current")} />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className={cn("h-8 w-8 text-muted-foreground hover:text-destructive", liked === false && "text-destructive bg-destructive/10")}
+                onClick={handleDislike}
+                title="Dislike"
+              >
+                <ThumbsDown className={cn("h-4 w-4", liked === false && "fill-current")} />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                onClick={() => onRegenerate?.(message.id)}
+                title="Regenerate"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

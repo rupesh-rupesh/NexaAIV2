@@ -87,6 +87,19 @@ export function useChatStore() {
     }))
   }
 
+  const deleteMessage = (conversationId: string, messageId: string) => {
+    setConversations(prev => prev.map(conv => {
+      if (conv.id === conversationId) {
+        return {
+          ...conv,
+          messages: conv.messages.filter(m => m.id !== messageId),
+          lastUpdate: new Date().toISOString()
+        }
+      }
+      return conv
+    }))
+  }
+
   return {
     conversations,
     activeId,
@@ -94,6 +107,7 @@ export function useChatStore() {
     createConversation,
     deleteConversation,
     addMessage,
+    deleteMessage,
     isLoaded
   }
 }

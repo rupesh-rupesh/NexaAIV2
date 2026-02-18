@@ -11,9 +11,10 @@ import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-
 import { Sparkles, MessageSquarePlus, Zap, Info } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Card } from '@/components/ui/card'
+import { Toaster } from '@/components/ui/toaster'
 
 export default function ChatPage() {
-  const { conversations, activeId, setActiveId, addMessage, isLoaded, createConversation } = useChatStore()
+  const { conversations, activeId, addMessage, deleteMessage, isLoaded, createConversation } = useChatStore()
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -38,31 +39,60 @@ export default function ChatPage() {
 
     // Add user message
     addMessage(targetId, { role: 'user', content })
-    setIsTyping(true)
+    await generateAIResponse(targetId, content)
+  }
 
+  const generateAIResponse = async (conversationId: string, userMessage: string) => {
+    setIsTyping(true)
     try {
-      // Prepare history for Genkit
-      const history = (conversations.find(c => c.id === targetId)?.messages || []).map(m => ({
-        role: m.role,
-        content: m.content
-      }))
+      const history = (conversations.find(c => c.id === conversationId)?.messages || [])
+        .filter(m => m.content !== userMessage) // avoid duplicates in context if it was just added
+        .map(m => ({
+          role: m.role,
+          content: m.content
+        }))
 
       const result = await aiConversationalResponse({
-        message: content,
+        message: userMessage,
         conversationHistory: history
       })
 
-      // Add AI response
-      addMessage(targetId, { role: 'model', content: result.response })
+      addMessage(conversationId, { role: 'model', content: result.response })
     } catch (error) {
       console.error('AI Response failed', error)
-      addMessage(targetId, { 
+      addMessage(conversationId, { 
         role: 'model', 
         content: "I'm sorry, I encountered an error processing your request. Please try again." 
       })
     } finally {
       setIsTyping(false)
     }
+  }
+
+  const handleRegenerate = async (messageId: string) => {
+    if (!activeId) return
+    
+    // Find the message to regenerate
+    const messageIndex = messages.findIndex(m => m.id === messageId)
+    if (messageIndex === -1) return
+
+    // Find the last user message before this AI message
+    let lastUserMessage = ""
+    for (let i = messageIndex - 1; i >= 0; i--) {
+      if (messages[i].role === 'user') {
+        lastUserMessage = messages[i].content
+        break
+      }
+    }
+
+    if (!lastUserMessage) return
+
+    // Remove the current AI message and everything after it
+    const messagesToRemove = messages.slice(messageIndex).map(m => m.id)
+    messagesToRemove.forEach(id => deleteMessage(activeId, id))
+
+    // Re-trigger AI response
+    await generateAIResponse(activeId, lastUserMessage)
   }
 
   if (!isLoaded) return null
@@ -122,7 +152,7 @@ export default function ChatPage() {
               ) : (
                 <div className="py-4">
                   {messages.map((m) => (
-                    <MessageBubble key={m.id} message={m} />
+                    <MessageBubble key={m.id} message={m} onRegenerate={handleRegenerate} />
                   ))}
                   {isTyping && (
                     <div className="group flex w-full flex-col gap-2 py-8 bg-muted/30">
@@ -148,6 +178,7 @@ export default function ChatPage() {
           </div>
         </main>
       </SidebarInset>
+      <Toaster />
     </SidebarProvider>
   )
 }
