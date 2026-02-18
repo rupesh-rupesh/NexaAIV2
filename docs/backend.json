@@ -93,29 +93,43 @@
       "description": "Represents an individual message within a conversation, sent by either the user or the AI.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the Message entity."
-        },
-        "conversationId": {
-          "type": "string",
-          "description": "Reference to the Conversation this message belongs to. (Relationship: Conversation 1:N Message)"
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the UserProfile who owns this message. (Relationship: UserProfile 1:N Message)"
-        },
-        "senderType": {
-          "type": "string",
-          "description": "Indicates whether the message was sent by the 'user' or the 'ai'."
-        },
-        "content": {
-          "type": "string",
-          "description": "The actual text content of the message."
-        },
-        "timestamp": {
-          "type": "string",
-          "description": "Timestamp indicating when the message was sent.",
-          "format": "date-time"
+          "id": {
+            "type": "string",
+            "description": "Unique identifier for the Message entity."
+          },
+          "conversationId": {
+            "type": "string",
+            "description": "Reference to the Conversation this message belongs to. (Relationship: Conversation 1:N Message)"
+          },
+          "userId": {
+            "type": "string",
+            "description": "Reference to the UserProfile who owns this message. (Relationship: UserProfile 1:N Message)"
+          },
+          "senderType": {
+            "type": "string",
+            "description": "Indicates whether the message was sent by the 'user' or the 'ai'."
+          },
+          "content": {
+            "type": "string",
+            "description": "The actual text content of the message."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Timestamp indicating when the message was sent.",
+            "format": "date-time"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string" },
+                "url": { "type": "string" }
+              }
+            },
+            "description": "Optional file attachments associated with the message."
+          }
         }
       },
       "required": [
@@ -131,7 +145,8 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "anonymous",
+      "google.com"
     ]
   },
   "firestore": {
