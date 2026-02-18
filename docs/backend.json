@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -99,6 +100,10 @@
           "type": "string",
           "description": "Reference to the Conversation this message belongs to. (Relationship: Conversation 1:N Message)"
         },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who owns this message. (Relationship: UserProfile 1:N Message)"
+        },
         "senderType": {
           "type": "string",
           "description": "Indicates whether the message was sent by the 'user' or the 'ai'."
@@ -116,6 +121,7 @@
       "required": [
         "id",
         "conversationId",
+        "userId",
         "senderType",
         "content",
         "timestamp"

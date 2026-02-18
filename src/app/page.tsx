@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -75,6 +76,7 @@ export default function ChatPage() {
     // Add user message
     addDocumentNonBlocking(messagesRef, {
       conversationId: currentActiveId,
+      userId: user.uid,
       senderType: 'user',
       content,
       timestamp: new Date().toISOString(),
@@ -108,6 +110,7 @@ export default function ChatPage() {
         const messagesRef = collection(db, 'users', user.uid, 'conversations', conversationId, 'messages');
         addDocumentNonBlocking(messagesRef, {
           conversationId,
+          userId: user.uid,
           senderType: 'ai',
           content: result.response,
           timestamp: new Date().toISOString()
