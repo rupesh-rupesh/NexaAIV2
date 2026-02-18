@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus } from 'lucide-react'
+import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -48,7 +48,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const { theme, setTheme } = useTheme()
-  const { setOpen, setOpenMobile, isMobile } = useSidebar()
+  const { setOpen, setOpenMobile, isMobile, open, openMobile } = useSidebar()
   const auth = useAuth()
   const db = useFirestore()
   const { user } = useUser()
@@ -169,13 +169,22 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border/40 bg-card/50 backdrop-blur-xl">
-      <SidebarHeader className="p-4">
+      <SidebarHeader className="p-4 flex flex-row items-center gap-2">
         <Button 
           onClick={handleCreateNewChat}
-          className="w-full justify-start gap-3 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 bg-primary text-primary-foreground font-semibold h-11"
+          className="flex-1 justify-start gap-3 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 bg-primary text-primary-foreground font-semibold h-11"
         >
           <Plus className="h-5 w-5" />
           <span className="group-data-[collapsible=icon]:hidden">New chat</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => isMobile ? setOpenMobile(false) : setOpen(false)}
+          className="group-data-[collapsible=icon]:hidden h-11 w-11 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground shrink-0"
+          title="Close sidebar"
+        >
+          <X className="h-5 w-5" />
         </Button>
       </SidebarHeader>
 
