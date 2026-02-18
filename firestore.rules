@@ -12,9 +12,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      // Simple admin check: Check if user document has isAdmin: true
-      // Note: In production, custom claims or a specific whitelist is preferred.
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      // Safely check for isAdmin: true, handling cases where the document might not exist yet
+      return isSignedIn() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
     }
 
     // --- GLOBAL SETTINGS ---
@@ -28,7 +28,8 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId);
-      allow update: if (isOwner(userId) && request.resource.data.isAdmin == resource.data.isAdmin) || isAdmin();
+      // Ensure users cannot change their own isAdmin status during updates
+      allow update: if (isOwner(userId) && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)) || isAdmin();
       allow delete: if isAdmin();
 
       match /conversations/{conversationId} {

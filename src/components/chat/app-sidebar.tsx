@@ -49,10 +49,11 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
     return doc(db, 'users', user.uid);
   }, [db, user?.uid]);
 
-  const { data: profile } = useDoc(userProfileRef);
+  const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
   useEffect(() => {
-    if (user && userProfileRef && !profile) {
+    // Only attempt to create/sync profile if we have a user and we've confirmed the profile doesn't exist via isLoading: false
+    if (user && userProfileRef && !isProfileLoading && !profile) {
       setDocumentNonBlocking(userProfileRef, {
         id: user.uid,
         email: user.email || '',
@@ -64,7 +65,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
         updatedAt: serverTimestamp(),
       }, { merge: true });
     }
-  }, [user, userProfileRef, profile, theme]);
+  }, [user, userProfileRef, profile, isProfileLoading, theme]);
 
   // Conversations History
   const conversationsQuery = useMemoFirebase(() => {
@@ -75,7 +76,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
     );
   }, [db, user?.uid]);
 
-  const { data: conversations, isLoading } = useCollection(conversationsQuery);
+  const { data: conversations, isLoading: isConversationsLoading } = useCollection(conversationsQuery);
 
   // Filtered and Grouped conversations
   const filteredConversations = useMemo(() => {
@@ -181,7 +182,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
       </SidebarHeader>
 
       <SidebarContent className="px-2">
-        {isLoading ? (
+        {isConversationsLoading ? (
           <div className="flex flex-col gap-4 p-4">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-8 w-full bg-muted animate-pulse rounded-md" />
@@ -216,7 +217,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
               </SidebarGroup>
             )}
             
-            {filteredConversations.length === 0 && !isLoading && (
+            {filteredConversations.length === 0 && !isConversationsLoading && (
               <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden opacity-40">
                 <MessageSquarePlus className="h-8 w-8 mx-auto mb-2" />
                 <p className="text-[10px] italic">
