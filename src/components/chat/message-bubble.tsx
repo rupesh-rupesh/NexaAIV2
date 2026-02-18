@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from 'react'
@@ -6,7 +7,7 @@ import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import { PlaceHolderImages } from '@/lib/placeholder-images'
 import { Button } from '@/components/ui/button'
-import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download } from 'lucide-react'
+import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download, Zap } from 'lucide-react'
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow'
 import { useToast } from '@/hooks/use-toast'
 
@@ -25,12 +26,8 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const { toast } = useToast()
   
   const userAvatarObj = PlaceHolderImages.find(img => img.id === 'user-avatar')
-  const aiAvatarObj = PlaceHolderImages.find(img => img.id === 'ai-avatar')
-  
   const userAvatar = userAvatarObj?.imageUrl || "https://picsum.photos/seed/user/100/100"
-  const aiAvatar = aiAvatarObj?.imageUrl || "https://picsum.photos/seed/ai/100/100"
 
-  // Typewriter effect for AI messages
   useEffect(() => {
     const isRecent = Date.now() - new Date(message.timestamp).getTime() < 1000
     if (isAi && isRecent) {
@@ -44,7 +41,7 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
           clearInterval(interval)
           setIsTyping(false)
         }
-      }, 15) // Speed of typing
+      }, 12)
       return () => clearInterval(interval)
     } else {
       setDisplayedContent(message.content)
@@ -61,7 +58,7 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
       toast({
         variant: "destructive",
         title: "Copy failed",
-        description: "Could not copy message to clipboard."
+        description: "Could not copy message."
       })
     }
   }
@@ -76,53 +73,52 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
       audio.onerror = () => setIsSpeaking(false)
       await audio.play()
     } catch (err) {
-      console.error('TTS failed', err)
       toast({
         variant: "destructive",
         title: "Audio failed",
-        description: "Could not generate speech for this message."
+        description: "Could not generate speech."
       })
       setIsSpeaking(false)
     }
   }
 
-  const handleLike = () => setLiked(prev => prev === true ? null : true)
-  const handleDislike = () => setLiked(prev => prev === false ? null : false)
-
   return (
     <div className={cn(
-      "group flex w-full flex-col gap-2 py-8 transition-colors duration-200",
-      isAi ? "bg-muted/30" : "bg-transparent"
+      "group flex w-full flex-col gap-2 py-8 transition-colors duration-300",
+      isAi ? "bg-muted/20" : "bg-transparent"
     )}>
-      <div className="mx-auto flex w-full max-w-3xl gap-4 px-4">
-        <div className="flex-shrink-0">
-          <div className={cn(
-            "relative h-8 w-8 overflow-hidden rounded-full border shadow-sm",
-            isAi ? "bg-primary" : "bg-accent"
-          )}>
-            <Image
-              src={isAi ? aiAvatar : userAvatar}
-              alt={isAi ? "AI" : "User"}
-              fill
-              className="object-cover"
-              data-ai-hint={isAi ? "ai robot" : "user profile"}
-            />
-          </div>
+      <div className="mx-auto flex w-full max-w-3xl gap-4 px-4 sm:px-6">
+        <div className="flex-shrink-0 pt-0.5">
+          {isAi ? (
+            <div className="h-9 w-9 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 transition-transform hover:scale-105">
+              <Zap className="h-5 w-5 text-white" />
+            </div>
+          ) : (
+            <div className="relative h-9 w-9 overflow-hidden rounded-2xl border bg-accent shadow-sm">
+              <Image
+                src={userAvatar}
+                alt="User"
+                fill
+                className="object-cover"
+                data-ai-hint="user profile"
+              />
+            </div>
+          )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold opacity-80">
+            <div className="text-[13px] font-bold tracking-tight text-foreground/80">
               {isAi ? "NexaAI" : "You"}
             </div>
-            <div className="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="text-[10px] font-medium text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
               {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </div>
           </div>
           
           {message.attachments && message.attachments.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="flex flex-wrap gap-2 mb-2">
               {message.attachments.map((file, i) => (
-                <div key={i} className="relative group max-w-[240px] rounded-lg overflow-hidden border bg-background shadow-sm transition-transform hover:scale-[1.02]">
+                <div key={i} className="relative group max-w-[240px] rounded-xl overflow-hidden border bg-background shadow-sm hover:shadow-md transition-all">
                   {file.type.startsWith('image/') ? (
                     <div className="relative aspect-video w-60">
                       <Image 
@@ -134,18 +130,14 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
                     </div>
                   ) : (
                     <div className="flex items-center gap-3 p-3">
-                      <div className="p-2 rounded-md bg-muted">
-                        <FileIcon className="h-5 w-5 text-muted-foreground" />
+                      <div className="p-2 rounded-lg bg-muted">
+                        <FileIcon className="h-4 w-4 text-muted-foreground" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium truncate">{file.name}</div>
-                        <div className="text-[10px] text-muted-foreground uppercase">{file.type.split('/')[1] || file.type}</div>
+                        <div className="text-xs font-bold truncate">{file.name}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{file.type.split('/')[1] || 'file'}</div>
                       </div>
-                      <a 
-                        href={file.url} 
-                        download={file.name}
-                        className="p-1.5 rounded-md hover:bg-muted text-muted-foreground transition-colors"
-                      >
+                      <a href={file.url} download={file.name} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground">
                         <Download className="h-4 w-4" />
                       </a>
                     </div>
@@ -155,58 +147,55 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
             </div>
           )}
 
-          <div className="prose prose-sm dark:prose-invert max-w-none text-base leading-relaxed break-words whitespace-pre-wrap relative">
+          <div className="prose prose-sm dark:prose-invert max-w-none text-[15px] leading-relaxed tracking-normal break-words whitespace-pre-wrap text-foreground/90 font-medium">
             {displayedContent}
             {isTyping && (
-              <span className="inline-block w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle" />
+              <span className="inline-block w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle rounded-full" />
             )}
           </div>
 
           {isAi && !isTyping && (
-            <div className="flex items-center gap-1 mt-4 opacity-0 group-hover:opacity-100 transition-opacity animate-in fade-in slide-in-from-top-1 duration-300">
+            <div className="flex items-center gap-1 mt-4 opacity-0 group-hover:opacity-100 transition-opacity animate-in fade-in slide-in-from-top-1">
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary"
                 onClick={handleCopy}
-                title="Copy to clipboard"
+                title="Copy"
               >
                 {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
               </Button>
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className={cn("h-8 w-8 text-muted-foreground hover:text-primary", isSpeaking && "animate-pulse text-primary")}
+                className={cn("h-8 w-8 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary", isSpeaking && "animate-pulse text-primary")}
                 onClick={handleTTS}
                 disabled={isSpeaking}
-                title="Read aloud"
+                title="Speak"
               >
                 {isSpeaking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
               </Button>
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className={cn("h-8 w-8 text-muted-foreground hover:text-primary", liked === true && "text-primary bg-primary/10")}
-                onClick={handleLike}
-                title="Like"
+                className={cn("h-8 w-8 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary", liked === true && "text-primary bg-primary/10")}
+                onClick={() => setLiked(prev => prev === true ? null : true)}
               >
                 <ThumbsUp className={cn("h-4 w-4", liked === true && "fill-current")} />
               </Button>
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className={cn("h-8 w-8 text-muted-foreground hover:text-destructive", liked === false && "text-destructive bg-destructive/10")}
-                onClick={handleDislike}
-                title="Dislike"
+                className={cn("h-8 w-8 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive", liked === false && "text-destructive bg-destructive/10")}
+                onClick={() => setLiked(prev => prev === false ? null : false)}
               >
                 <ThumbsDown className={cn("h-4 w-4", liked === false && "fill-current")} />
               </Button>
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary"
                 onClick={() => onRegenerate?.(message.id)}
-                title="Regenerate"
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
