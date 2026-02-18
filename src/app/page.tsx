@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -9,9 +8,8 @@ import { MessageBubble } from '@/components/chat/message-bubble'
 import { ChatInput } from '@/components/chat/chat-input'
 import { Attachment } from '@/lib/chat-store'
 import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-flow'
-import { Sparkles, MessageSquarePlus, Zap, Info, Loader2 } from 'lucide-react'
+import { Sparkles, MessageSquarePlus, Zap, Code, Search, ArrowRight, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Card } from '@/components/ui/card'
 import { Toaster } from '@/components/ui/toaster'
 import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { collection, query, orderBy, doc, serverTimestamp, updateDoc, addDoc } from 'firebase/firestore'
@@ -58,10 +56,13 @@ export default function ChatPage() {
   // Auto-scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTo({
-        top: scrollRef.current.scrollHeight,
-        behavior: 'smooth'
-      })
+      const scrollContainer = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTo({
+          top: scrollContainer.scrollHeight,
+          behavior: 'smooth'
+        })
+      }
     }
   }, [messages, isTyping])
 
@@ -75,6 +76,7 @@ export default function ChatPage() {
       const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
       currentActiveId = newConvRef.id;
       const catchyTitle = generateCatchyTitle();
+      
       setDocumentNonBlocking(newConvRef, {
         id: currentActiveId,
         userId: user.uid,
@@ -82,12 +84,13 @@ export default function ChatPage() {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
+      
       setActiveId(currentActiveId);
     }
 
     const messagesRef = collection(db, 'users', user.uid, 'conversations', currentActiveId, 'messages');
     
-    // Add user message with explicit userId for security rules
+    // Add user message
     addDoc(messagesRef, {
       conversationId: currentActiveId,
       userId: user.uid,
@@ -126,13 +129,16 @@ export default function ChatPage() {
 
       if (db && user?.uid) {
         const messagesRef = collection(db, 'users', user.uid, 'conversations', conversationId, 'messages');
-        // Add AI message with explicit userId for security rules
         addDoc(messagesRef, {
           conversationId,
           userId: user.uid,
           senderType: 'ai',
           content: result.response,
           timestamp: new Date().toISOString()
+        });
+        
+        updateDoc(doc(db, 'users', user.uid, 'conversations', conversationId), {
+          updatedAt: serverTimestamp()
         });
       }
     } catch (error: any) {
@@ -187,12 +193,18 @@ export default function ChatPage() {
     <SidebarProvider>
       <AppSidebar activeId={activeId} setActiveId={setActiveId} />
       <SidebarInset className="flex flex-col h-screen overflow-hidden bg-background">
-        <header className="flex h-14 items-center gap-4 border-b bg-card/50 px-4 backdrop-blur-md sticky top-0 z-10">
+        <header className="flex h-14 items-center gap-4 border-b bg-card/30 px-4 backdrop-blur-md sticky top-0 z-10">
           <SidebarTrigger />
-          <div className="flex-1">
-            <h1 className="text-sm font-semibold truncate max-w-[200px] sm:max-w-md">
-              {activeId ? activeTitle : "Chatty Clone"}
+          <div className="flex-1 min-w-0">
+            <h1 className="text-sm font-bold truncate">
+              {activeId ? activeTitle : "New Conversation"}
             </h1>
+          </div>
+          <div className="flex items-center gap-2">
+             <div className="hidden sm:flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <Zap className="h-3.5 w-3.5" />
+             </div>
+             <span className="hidden sm:inline text-xs font-semibold text-muted-foreground">GPT-4o Model</span>
           </div>
         </header>
 
@@ -200,43 +212,47 @@ export default function ChatPage() {
           <ScrollArea ref={scrollRef} className="flex-1">
             <div className="flex flex-col min-h-full">
               {!messages || messages.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center p-8 gap-12 mt-12 sm:mt-24">
-                  <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-                    <div className="relative h-16 w-16 bg-primary rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20">
-                      <Zap className="h-8 w-8 text-primary-foreground" />
+                <div className="flex-1 flex flex-col items-center justify-center p-8 gap-12 max-w-4xl mx-auto w-full mt-8 sm:mt-16">
+                  <div className="flex flex-col items-center gap-6 text-center animate-in fade-in slide-in-from-bottom-4 duration-1000">
+                    <div className="relative h-20 w-20 bg-primary/10 rounded-3xl flex items-center justify-center shadow-2xl border border-primary/20">
+                      <Zap className="h-10 w-10 text-primary" />
                     </div>
-                    <h2 className="text-3xl font-bold tracking-tight text-center">
-                      How can I help you today?
-                    </h2>
+                    <div className="space-y-2">
+                      <h2 className="text-4xl font-extrabold tracking-tight">
+                        What can I help with?
+                      </h2>
+                      <p className="text-muted-foreground text-lg max-w-lg">
+                        Ask me anything, from coding questions to creative brainstorming.
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl px-4 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
                     {[
-                      { icon: <Sparkles className="h-4 w-4" />, title: "Summarize this article", desc: "Paste your link here" },
-                      { icon: <MessageSquarePlus className="h-4 w-4" />, title: "Brainstorm ideas", desc: "For a new content strategy" },
-                      { icon: <Zap className="h-4 w-4" />, title: "Write a poem", desc: "About a sunset on Mars" },
-                      { icon: <Info className="h-4 w-4" />, title: "Code assistance", desc: "Help me debug this React component" }
+                      { icon: <Code className="h-5 w-5" />, title: "Code assistance", desc: "Help me debug this React component", prompt: "Can you help me debug a React useEffect hook?" },
+                      { icon: <Sparkles className="h-5 w-5" />, title: "Creative Writing", desc: "Write a poem about a digital soul", prompt: "Write a short poem about a digital soul in a silicon world." },
+                      { icon: <Search className="h-5 w-5" />, title: "Deep Research", desc: "Summarize the history of AI", prompt: "Can you give me a brief summary of the history of Artificial Intelligence?" },
+                      { icon: <MessageSquarePlus className="h-5 w-5" />, title: "Brainstorming", desc: "Ideas for a new app project", prompt: "I need some ideas for a weekend coding project." }
                     ].map((card, i) => (
-                      <Card 
+                      <button 
                         key={i} 
-                        className="group p-4 bg-card hover:bg-accent/5 cursor-pointer border-border/50 hover:border-primary/30 transition-all duration-300"
-                        onClick={() => handleSendMessage(card.title)}
+                        className="group flex items-start gap-4 p-5 text-left bg-card hover:bg-accent/40 rounded-2xl border border-border/50 hover:border-primary/30 transition-all duration-300 shadow-sm hover:shadow-md"
+                        onClick={() => handleSendMessage(card.prompt)}
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                            {card.icon}
-                          </div>
-                          <div>
-                            <h3 className="font-medium text-sm">{card.title}</h3>
-                            <p className="text-xs text-muted-foreground">{card.desc}</p>
-                          </div>
+                        <div className="p-2.5 rounded-xl bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                          {card.icon}
                         </div>
-                      </Card>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-sm mb-0.5">{card.title}</h3>
+                          <p className="text-xs text-muted-foreground">{card.desc}</p>
+                        </div>
+                        <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
+                      </button>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div className="py-4">
+                <div className="py-4 pb-12">
                   {messages.map((m) => (
                     <MessageBubble 
                       key={m.id} 
@@ -269,7 +285,7 @@ export default function ChatPage() {
             </div>
           </ScrollArea>
 
-          <div className="bg-gradient-to-t from-background via-background/95 to-transparent pt-12">
+          <div className="bg-gradient-to-t from-background via-background/95 to-transparent pt-12 pb-4">
             <ChatInput onSend={handleSendMessage} disabled={isTyping} />
           </div>
         </main>

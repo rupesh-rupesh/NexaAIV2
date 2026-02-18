@@ -1,7 +1,6 @@
-
 "use client"
 
-import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, Loader2 } from 'lucide-react'
+import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, Loader2, MoreVertical } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -20,9 +19,10 @@ import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { useAuth, useUser, useFirestore, useCollection, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { signOut } from 'firebase/auth'
-import { collection, doc, query, orderBy, serverTimestamp } from 'firebase/firestore'
+import { collection, doc, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
+import { isToday, isYesterday, subDays, isAfter } from 'date-fns'
 
 const CATCHY_PREFIXES = [
   "Stellar", "Neon", "Cyber", "Lunar", "Aether", "Void", "Crystal", "Prism", 
@@ -84,90 +84,126 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
   const { data: conversations, isLoading } = useCollection(conversationsQuery);
 
-  const handleSignOut = () => {
-    signOut(auth);
-  }
+  // Grouping logic for history
+  const groupedConversations = useMemo(() => {
+    if (!conversations) return { today: [], yesterday: [], older: [] };
+    
+    const today: any[] = [];
+    const yesterday: any[] = [];
+    const older: any[] = [];
+
+    conversations.forEach((conv) => {
+      const date = conv.updatedAt instanceof Timestamp ? conv.updatedAt.toDate() : new Date();
+      if (isToday(date)) today.push(conv);
+      else if (isYesterday(date)) yesterday.push(conv);
+      else older.push(conv);
+    });
+
+    return { today, yesterday, older };
+  }, [conversations]);
+
+  const handleSignOut = () => signOut(auth);
 
   const handleCreateNewChat = () => {
-    if (!db || !user?.uid) return;
-    const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
-    const catchyTitle = generateCatchyTitle();
-    setDocumentNonBlocking(newConvRef, {
-      id: newConvRef.id,
-      userId: user.uid,
-      title: catchyTitle,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
-    setActiveId(newConvRef.id);
+    setActiveId(null); // Just reset UI to empty state for new chat
   }
 
-  const handleDeleteConversation = (id: string) => {
+  const handleDeleteConversation = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
     if (!db || !user?.uid) return;
     const convRef = doc(db, 'users', user.uid, 'conversations', id);
     deleteDocumentNonBlocking(convRef);
     if (activeId === id) setActiveId(null);
   }
 
+  const renderConversationItem = (conv: any) => (
+    <SidebarMenuItem key={conv.id}>
+      <SidebarMenuButton 
+        isActive={activeId === conv.id}
+        onClick={() => setActiveId(conv.id)}
+        className={cn(
+          "group/btn transition-all duration-200 rounded-lg py-5",
+          activeId === conv.id ? "bg-accent/10 font-semibold" : "hover:bg-accent/5"
+        )}
+      >
+        <MessageSquare className={cn("h-4 w-4 shrink-0", activeId === conv.id ? "text-primary" : "text-muted-foreground")} />
+        <span className="truncate group-data-[collapsible=icon]:hidden">{conv.title}</span>
+      </SidebarMenuButton>
+      <SidebarMenuAction 
+        onClick={(e) => handleDeleteConversation(conv.id, e)}
+        showOnHover
+        className="group-data-[collapsible=icon]:hidden text-muted-foreground hover:text-destructive transition-colors mr-1"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </SidebarMenuAction>
+    </SidebarMenuItem>
+  );
+
   return (
-    <Sidebar collapsible="icon" className="border-r shadow-sm">
+    <Sidebar collapsible="icon" className="border-r border-border/40 bg-card/50 backdrop-blur-xl">
       <SidebarHeader className="p-4">
         <Button 
           onClick={handleCreateNewChat}
-          className="w-full justify-start gap-3 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 bg-primary text-primary-foreground font-semibold"
+          className="w-full justify-start gap-3 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 bg-primary text-primary-foreground font-semibold h-11"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-5 w-5" />
           <span className="group-data-[collapsible=icon]:hidden">New chat</span>
         </Button>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 font-bold tracking-tight text-xs uppercase opacity-60">History</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {isLoading ? (
-                <div className="flex justify-center p-4">
-                  <Loader2 className="h-4 w-4 animate-spin opacity-50" />
-                </div>
-              ) : (
-                conversations?.map((conv) => (
-                  <SidebarMenuItem key={conv.id}>
-                    <SidebarMenuButton 
-                      isActive={activeId === conv.id}
-                      onClick={() => setActiveId(conv.id)}
-                      className={cn(
-                        "group/btn transition-colors duration-200",
-                        activeId === conv.id ? "bg-accent/10" : "hover:bg-accent/5"
-                      )}
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                      <span className="truncate group-data-[collapsible=icon]:hidden">{conv.title}</span>
-                    </SidebarMenuButton>
-                    <SidebarMenuAction 
-                      onClick={() => handleDeleteConversation(conv.id)}
-                      showOnHover
-                      className="group-data-[collapsible=icon]:hidden text-muted-foreground hover:text-destructive transition-colors"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </SidebarMenuAction>
-                  </SidebarMenuItem>
-                ))
-              )}
-              {!isLoading && conversations?.length === 0 && (
-                <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden">
-                  <p className="text-xs text-muted-foreground italic">No conversations yet</p>
-                </div>
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+      <SidebarContent className="px-2">
+        {isLoading ? (
+          <div className="flex flex-col gap-4 p-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-8 w-full bg-muted animate-pulse rounded-md" />
+            ))}
+          </div>
+        ) : (
+          <>
+            {groupedConversations.today.length > 0 && (
+              <SidebarGroup>
+                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/60 uppercase">Today</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>{groupedConversations.today.map(renderConversationItem)}</SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
+
+            {groupedConversations.yesterday.length > 0 && (
+              <SidebarGroup>
+                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/60 uppercase">Yesterday</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>{groupedConversations.yesterday.map(renderConversationItem)}</SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
+
+            {groupedConversations.older.length > 0 && (
+              <SidebarGroup>
+                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/60 uppercase">Previous</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>{groupedConversations.older.map(renderConversationItem)}</SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
+            
+            {!conversations || conversations.length === 0 && (
+              <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden opacity-40">
+                <MessageSquare className="h-8 w-8 mx-auto mb-2" />
+                <p className="text-[10px] italic">Your chat history will appear here</p>
+              </div>
+            )}
+          </>
+        )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t p-2">
+      <SidebarFooter className="border-t border-border/40 p-3 bg-card/20">
         <SidebarMenu>
            <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            <SidebarMenuButton 
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="rounded-lg hover:bg-accent/10"
+            >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               <span className="group-data-[collapsible=icon]:hidden">
                 {theme === 'dark' ? 'Light mode' : 'Dark mode'}
@@ -175,31 +211,30 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton className="h-12">
-              <Avatar className="h-6 w-6">
+            <div className="flex items-center gap-3 p-2 rounded-xl bg-accent/5 group-data-[collapsible=icon]:p-1">
+              <Avatar className="h-8 w-8 border-2 border-background shadow-sm">
                 <AvatarImage src={profile?.avatarUrl || user?.photoURL || ''} />
-                <AvatarFallback>
-                  <UserCircle className="h-4 w-4" />
+                <AvatarFallback className="bg-primary/10 text-primary">
+                  <UserCircle className="h-5 w-5" />
                 </AvatarFallback>
               </Avatar>
-              <div className="flex flex-col min-w-0 group-data-[collapsible=icon]:hidden">
-                <span className="truncate font-medium">
+              <div className="flex flex-col min-w-0 group-data-[collapsible=icon]:hidden flex-1">
+                <span className="truncate text-xs font-bold leading-none mb-1">
                   {profile?.displayName || user?.displayName || 'Guest'}
                 </span>
-                <span className="truncate text-[10px] text-muted-foreground">
-                  {user?.email || 'Anonymous'}
+                <span className="truncate text-[9px] text-muted-foreground leading-none">
+                  {user?.email || 'Anonymous Guest'}
                 </span>
               </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton 
-              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-              onClick={handleSignOut}
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="group-data-[collapsible=icon]:hidden">Log out</span>
-            </SidebarMenuButton>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-7 w-7 rounded-lg hover:text-destructive group-data-[collapsible=icon]:hidden"
+                onClick={handleSignOut}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
