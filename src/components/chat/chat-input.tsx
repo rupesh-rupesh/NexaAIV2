@@ -1,30 +1,119 @@
 
 "use client"
 
-import { useState, useRef, useEffect } from 'react'
-import { SendHorizontal, Paperclip, Mic, X, FileIcon, Loader2 } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { SendHorizontal, Paperclip, Mic, X, FileIcon, Loader2, MicOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Attachment } from '@/lib/chat-store'
 import Image from 'next/image'
+import { useToast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 
 interface ChatInputProps {
   onSend: (message: string, attachments?: Attachment[]) => void
   disabled?: boolean
 }
 
+// Support for Web Speech API
+interface SpeechRecognitionEvent extends Event {
+  results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognition extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  start(): void;
+  stop(): void;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  onerror: (event: any) => void;
+  onend: () => void;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
+
 export function ChatInput({ onSend, disabled }: ChatInputProps) {
   const [input, setInput] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [isUploading, setIsUploading] = useState(false)
+  const [isListening, setIsListening] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const recognitionRef = useRef<SpeechRecognition | null>(null)
+  const { toast } = useToast()
+
+  // Initialize Speech Recognition
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onresult = (event: SpeechRecognitionEvent) => {
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            setInput(prev => prev + event.results[i][0].transcript);
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Speech recognition error', event.error);
+        setIsListening(false);
+        if (event.error === 'not-allowed') {
+          toast({
+            variant: "destructive",
+            title: "Microphone Access Denied",
+            description: "Please enable microphone permissions in your browser."
+          });
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+    }
+  }, [toast]);
+
+  const toggleListening = useCallback(() => {
+    if (!recognitionRef.current) {
+      toast({
+        variant: "destructive",
+        title: "Not Supported",
+        description: "Your browser does not support voice input."
+      });
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      recognitionRef.current.start();
+      setIsListening(true);
+    }
+  }, [isListening, toast]);
 
   const handleSend = () => {
     if ((input.trim() || attachments.length > 0) && !disabled && !isUploading) {
       onSend(input.trim(), attachments.length > 0 ? attachments : undefined)
       setInput('')
       setAttachments([])
+      if (isListening) {
+        recognitionRef.current?.stop();
+      }
     }
   }
 
@@ -60,6 +149,11 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
       setAttachments(prev => [...prev, ...newAttachments])
     } catch (err) {
       console.error("File upload error", err)
+      toast({
+        variant: "destructive",
+        title: "Upload Failed",
+        description: "Could not process the selected files."
+      })
     } finally {
       setIsUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -85,6 +179,11 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
             <div key={i} className="relative group rounded-xl overflow-hidden border bg-muted w-20 h-20 shadow-sm">
               {file.type.startsWith('image/') ? (
                 <Image src={file.url} alt={file.name} fill className="object-cover" />
+              ) : file.type.startsWith('video/') ? (
+                <div className="flex flex-col items-center justify-center h-full p-2 text-center bg-slate-900 text-white">
+                  <div className="h-4 w-4 rounded-full bg-white/20 mb-1" />
+                  <span className="text-[8px] font-bold truncate w-full px-1">VIDEO</span>
+                </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-full p-2 text-center">
                   <FileIcon className="h-6 w-6 text-muted-foreground mb-1" />
@@ -124,14 +223,31 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Message NexaAI..."
-          className="min-h-[44px] max-h-48 flex-1 border-none bg-transparent py-3 focus-visible:ring-0 shadow-none resize-none px-1 text-[15px] font-medium placeholder:text-muted-foreground/60"
+          placeholder={isListening ? "Listening..." : "Message NexaAI..."}
+          className={cn(
+            "min-h-[44px] max-h-48 flex-1 border-none bg-transparent py-3 focus-visible:ring-0 shadow-none resize-none px-1 text-[15px] font-medium placeholder:text-muted-foreground/60",
+            isListening && "placeholder:text-primary animate-pulse"
+          )}
           rows={1}
           disabled={disabled}
         />
 
         <div className="flex items-center gap-1 shrink-0 pb-1 pr-1">
-          {input.trim() || attachments.length > 0 ? (
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className={cn(
+              "h-10 w-10 rounded-2xl transition-all duration-300",
+              isListening ? "text-primary bg-primary/10 animate-pulse" : "text-muted-foreground hover:bg-muted hover:text-primary"
+            )}
+            onClick={toggleListening}
+            disabled={disabled}
+            title={isListening ? "Stop listening" : "Voice input"}
+          >
+            {isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+          </Button>
+
+          {(input.trim() || attachments.length > 0) && (
             <Button 
               onClick={handleSend} 
               disabled={disabled || isUploading || (!input.trim() && attachments.length === 0)}
@@ -139,10 +255,6 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
               size="icon"
             >
               <SendHorizontal className="h-5 w-5" />
-            </Button>
-          ) : (
-            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl text-muted-foreground hover:bg-muted hover:text-primary">
-              <Mic className="h-5 w-5" />
             </Button>
           )}
         </div>

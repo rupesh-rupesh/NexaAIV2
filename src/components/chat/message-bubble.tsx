@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import { PlaceHolderImages } from '@/lib/placeholder-images'
 import { Button } from '@/components/ui/button'
-import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download, Zap } from 'lucide-react'
+import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download, Zap, FileText } from 'lucide-react'
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow'
 import { useToast } from '@/hooks/use-toast'
 
@@ -118,7 +118,7 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
           {message.attachments && message.attachments.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-2">
               {message.attachments.map((file, i) => (
-                <div key={i} className="relative group max-w-[240px] rounded-xl overflow-hidden border bg-background shadow-sm hover:shadow-md transition-all">
+                <div key={i} className="relative group max-w-[280px] rounded-xl overflow-hidden border bg-background shadow-sm hover:shadow-md transition-all">
                   {file.type.startsWith('image/') ? (
                     <div className="relative aspect-video w-60">
                       <Image 
@@ -128,10 +128,22 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
                         className="object-cover" 
                       />
                     </div>
+                  ) : file.type.startsWith('video/') ? (
+                    <div className="w-64 aspect-video bg-black flex items-center justify-center">
+                      <video 
+                        src={file.url} 
+                        controls 
+                        className="w-full h-full"
+                      />
+                    </div>
                   ) : (
                     <div className="flex items-center gap-3 p-3">
                       <div className="p-2 rounded-lg bg-muted">
-                        <FileIcon className="h-4 w-4 text-muted-foreground" />
+                        {file.type.includes('pdf') ? (
+                          <FileText className="h-4 w-4 text-primary" />
+                        ) : (
+                          <FileIcon className="h-4 w-4 text-muted-foreground" />
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-bold truncate">{file.name}</div>
