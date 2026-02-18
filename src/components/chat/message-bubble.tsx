@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Message } from '@/lib/chat-store'
 import { cn } from '@/lib/utils'
 import Image from 'next/image'
@@ -21,10 +21,34 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false)
   const [liked, setLiked] = useState<boolean | null>(null)
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const [displayedContent, setDisplayedContent] = useState(message.content)
+  const [isTyping, setIsTyping] = useState(false)
   const { toast } = useToast()
   
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || "https://picsum.photos/seed/user/100/100"
   const aiAvatar = PlaceHolderImages.find(img => img.id === 'ai-avatar')?.imageUrl || "https://picsum.photos/seed/ai/100/100"
+
+  // Typewriter effect for AI messages
+  useEffect(() => {
+    const isRecent = Date.now() - new Date(message.timestamp).getTime() < 1000
+    if (isAi && isRecent) {
+      setIsTyping(true)
+      setDisplayedContent("")
+      let index = 0
+      const interval = setInterval(() => {
+        setDisplayedContent(message.content.slice(0, index + 1))
+        index++
+        if (index >= message.content.length) {
+          clearInterval(interval)
+          setIsTyping(false)
+        }
+      }, 15) // Speed of typing
+      return () => clearInterval(interval)
+    } else {
+      setDisplayedContent(message.content)
+      setIsTyping(false)
+    }
+  }, [isAi, message.content, message.timestamp])
 
   const handleCopy = async () => {
     try {
@@ -92,12 +116,15 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
               {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </div>
           </div>
-          <div className="prose prose-sm dark:prose-invert max-w-none text-base leading-relaxed break-words whitespace-pre-wrap">
-            {message.content}
+          <div className="prose prose-sm dark:prose-invert max-w-none text-base leading-relaxed break-words whitespace-pre-wrap relative">
+            {displayedContent}
+            {isTyping && (
+              <span className="inline-block w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle" />
+            )}
           </div>
 
-          {isAi && (
-            <div className="flex items-center gap-1 mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
+          {isAi && !isTyping && (
+            <div className="flex items-center gap-1 mt-4 opacity-0 group-hover:opacity-100 transition-opacity animate-in fade-in slide-in-from-top-1 duration-300">
               <Button 
                 variant="ghost" 
                 size="icon" 
