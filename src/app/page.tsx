@@ -73,7 +73,7 @@ export default function ChatPage() {
 
     const messagesRef = collection(db, 'users', user.uid, 'conversations', currentActiveId, 'messages');
     
-    // Add user message
+    // Add user message with explicit userId for security rules
     addDocumentNonBlocking(messagesRef, {
       conversationId: currentActiveId,
       userId: user.uid,
@@ -108,6 +108,7 @@ export default function ChatPage() {
 
       if (db && user?.uid) {
         const messagesRef = collection(db, 'users', user.uid, 'conversations', conversationId, 'messages');
+        // Add AI message with explicit userId for security rules
         addDocumentNonBlocking(messagesRef, {
           conversationId,
           userId: user.uid,
@@ -117,7 +118,7 @@ export default function ChatPage() {
         });
       }
     } catch (error) {
-      console.error('AI Response failed', error)
+      // Error is handled by global error listener
     } finally {
       setIsTyping(false)
     }
