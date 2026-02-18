@@ -25,22 +25,6 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { useEffect, useMemo } from 'react'
 import { isToday, isYesterday } from 'date-fns'
 
-const CATCHY_PREFIXES = [
-  "Stellar", "Neon", "Cyber", "Lunar", "Aether", "Void", "Crystal", "Prism", 
-  "Quantum", "Digital", "Cosmic", "Zenith", "Omega", "Echo", "Flux", "Nova"
-]
-
-const CATCHY_SUFFIXES = [
-  "Synthesis", "Nexus", "Soul", "Logic", "Ask", "Vision", "Core", "Pulse", 
-  "Quip", "Dreamer", "Query", "Flow", "Mind", "Bridge", "Vault", "Spark"
-]
-
-export function generateCatchyTitle() {
-  const prefix = CATCHY_PREFIXES[Math.floor(Math.random() * CATCHY_PREFIXES.length)]
-  const suffix = CATCHY_SUFFIXES[Math.floor(Math.random() * CATCHY_SUFFIXES.length)]
-  return `${prefix} ${suffix}`
-}
-
 interface AppSidebarProps {
   activeId: string | null
   setActiveId: (id: string | null) => void
@@ -115,21 +99,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   };
 
   const handleCreateNewChat = () => {
-    if (!db || !user?.uid) return;
-    
-    const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
-    const newId = newConvRef.id;
-    const catchyTitle = generateCatchyTitle();
-    
-    setDocumentNonBlocking(newConvRef, {
-      id: newId,
-      userId: user.uid,
-      title: catchyTitle,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
-    
-    setActiveId(newId);
+    setActiveId(null);
     closeSidebarOnSelection();
   }
 

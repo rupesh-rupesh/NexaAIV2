@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { SidebarProvider, SidebarInset, SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
-import { AppSidebar, generateCatchyTitle } from '@/components/chat/app-sidebar'
+import { AppSidebar } from '@/components/chat/app-sidebar'
 import { MessageBubble } from '@/components/chat/message-bubble'
 import { ChatInput } from '@/components/chat/chat-input'
 import { Attachment } from '@/lib/chat-store'
 import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-flow'
+import { generateChatTitle } from '@/ai/flows/generate-chat-title-flow'
 import { Sparkles, MessageSquarePlus, Zap, Code, Search, ArrowRight, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Toaster } from '@/components/ui/toaster'
@@ -32,7 +33,7 @@ function ChatPageContent() {
     }
   }, [user, isUserLoading, router])
 
-  // Conversations Subscription for the header title
+  // Conversations Subscription for titles and sidebar
   const conversationsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
     return query(
@@ -71,17 +72,18 @@ function ChatPageContent() {
     if (!db || !user?.uid) return;
     
     let currentActiveId = activeId;
+    let isNewChat = false;
 
-    // Create conversation if it doesn't exist
+    // Create conversation shell if it doesn't exist
     if (!currentActiveId) {
+      isNewChat = true;
       const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
       currentActiveId = newConvRef.id;
-      const catchyTitle = generateCatchyTitle();
       
       setDocumentNonBlocking(newConvRef, {
         id: currentActiveId,
         userId: user.uid,
-        title: catchyTitle,
+        title: 'New Chat',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -105,6 +107,17 @@ function ChatPageContent() {
     updateDocumentNonBlocking(doc(db, 'users', user.uid, 'conversations', currentActiveId), {
       updatedAt: serverTimestamp()
     });
+
+    // Generate relevant title if this is the first message
+    if (isNewChat) {
+      generateChatTitle({ message: content }).then(res => {
+        if (db && user?.uid && currentActiveId) {
+          updateDocumentNonBlocking(doc(db, 'users', user.uid, 'conversations', currentActiveId), {
+            title: res.title
+          });
+        }
+      }).catch(err => console.error('Failed to generate title:', err));
+    }
 
     await generateAIResponse(currentActiveId, content, attachments);
   }
