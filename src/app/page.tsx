@@ -11,7 +11,7 @@ import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-
 import { Sparkles, MessageSquarePlus, Zap, Code, Search, ArrowRight, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Toaster } from '@/components/ui/toaster'
-import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase'
+import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { collection, query, orderBy, doc, serverTimestamp } from 'firebase/firestore'
 import { useToast } from '@/hooks/use-toast'
 
@@ -207,7 +207,7 @@ function ChatPageContent() {
     )
   }
 
-  const activeTitle = conversations?.find(c => c.id === activeId)?.title || "Chatty Clone";
+  const activeTitle = conversations?.find(c => c.id === activeId)?.title || "NexaAI";
 
   return (
     <>

@@ -1,8 +1,7 @@
-
 "use client"
 
 import { useState, useRef, useEffect } from 'react'
-import { SendHorizontal, Paperclip, Mic, X, FileIcon, ImageIcon } from 'lucide-react'
+import { SendHorizontal, Paperclip, Mic, X, FileIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Attachment } from '@/lib/chat-store'
@@ -124,7 +123,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Message Chatty..."
+          placeholder="Message NexaAI..."
           className="min-h-[44px] max-h-48 flex-1 border-none bg-transparent py-3 focus-visible:ring-0 shadow-none resize-none px-0"
           rows={1}
           disabled={disabled}
@@ -148,7 +147,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
         </div>
       </div>
       <p className="mt-2 text-center text-[10px] text-muted-foreground">
-        Chatty Clone can make mistakes. Check important info.
+        NexaAI can make mistakes. Check important info.
       </p>
     </div>
   )

@@ -90,7 +90,7 @@ export default function LoginPage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
             <Zap className="h-6 w-6" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Chatty Clone</h1>
+          <h1 className="text-3xl font-bold tracking-tight">NexaAI</h1>
           <p className="text-sm text-muted-foreground">The ultimate AI conversational companion</p>
         </div>
 

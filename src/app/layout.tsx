@@ -4,7 +4,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'Chatty Clone',
+  title: 'NexaAI',
   description: 'AI-Powered Conversational Assistant',
 };
 

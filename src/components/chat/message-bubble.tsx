@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react'
@@ -113,7 +112,7 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold opacity-80">
-              {isAi ? "Chatty" : "You"}
+              {isAi ? "NexaAI" : "You"}
             </div>
             <div className="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
               {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
