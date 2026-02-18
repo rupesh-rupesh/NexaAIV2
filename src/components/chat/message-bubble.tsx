@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Message } from '@/lib/chat-store'
@@ -13,8 +12,8 @@ interface MessageBubbleProps {
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isAi = message.role === 'model'
   
-  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar')
-  const aiAvatar = PlaceHolderImages.find(img => img.id === 'ai-avatar')
+  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || "https://picsum.photos/seed/user/100/100"
+  const aiAvatar = PlaceHolderImages.find(img => img.id === 'ai-avatar')?.imageUrl || "https://picsum.photos/seed/ai/100/100"
 
   return (
     <div className={cn(
@@ -28,7 +27,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             isAi ? "bg-primary" : "bg-accent"
           )}>
             <Image
-              src={isAi ? aiAvatar!.imageUrl : userAvatar!.imageUrl}
+              src={isAi ? aiAvatar : userAvatar}
               alt={isAi ? "AI" : "User"}
               fill
               className="object-cover"
