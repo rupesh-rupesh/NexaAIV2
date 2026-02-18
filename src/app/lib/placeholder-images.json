@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "user-avatar",
+      "description": "User profile picture",
+      "imageUrl": "https://picsum.photos/seed/user42/100/100",
+      "imageHint": "user profile"
+    },
+    {
+      "id": "ai-avatar",
+      "description": "AI assistant avatar",
+      "imageUrl": "https://picsum.photos/seed/ai-bot/100/100",
+      "imageHint": "ai robot"
+    }
+  ]
+}
