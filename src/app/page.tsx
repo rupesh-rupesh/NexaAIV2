@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarInset, SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { AppSidebar, generateCatchyTitle } from '@/components/chat/app-sidebar'
 import { MessageBubble } from '@/components/chat/message-bubble'
 import { ChatInput } from '@/components/chat/chat-input'
@@ -15,11 +15,12 @@ import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBl
 import { collection, query, orderBy, doc, serverTimestamp, updateDoc, addDoc } from 'firebase/firestore'
 import { useToast } from '@/hooks/use-toast'
 
-export default function ChatPage() {
+function ChatPageContent() {
   const { user, isUserLoading } = useUser()
   const router = useRouter()
   const db = useFirestore()
   const { toast } = useToast()
+  const { isMobile, openMobile, setOpenMobile, open, setOpen } = useSidebar()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -51,7 +52,7 @@ export default function ChatPage() {
     );
   }, [db, user?.uid, activeId]);
 
-  const { data: messages, isLoading: isMessagesLoading } = useCollection(messagesQuery);
+  const { data: messages } = useCollection(messagesQuery);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function ChatPage() {
     
     let currentActiveId = activeId;
 
-    // Create conversation if it doesn't exist
+    // Create conversation if it doesn't exist (failsafe, usually created in sidebar)
     if (!currentActiveId) {
       const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
       currentActiveId = newConvRef.id;
@@ -179,6 +180,14 @@ export default function ChatPage() {
     await generateAIResponse(activeId, lastUserMessage, lastAttachments)
   }
 
+  const handleContentClick = () => {
+    if (isMobile && openMobile) {
+      setOpenMobile(false)
+    } else if (!isMobile && open) {
+      setOpen(false)
+    }
+  }
+
   if (isUserLoading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -190,7 +199,7 @@ export default function ChatPage() {
   const activeTitle = conversations?.find(c => c.id === activeId)?.title || "Chatty Clone";
 
   return (
-    <SidebarProvider>
+    <>
       <AppSidebar activeId={activeId} setActiveId={setActiveId} />
       <SidebarInset className="flex flex-col h-screen overflow-hidden bg-background">
         <header className="flex h-14 items-center gap-4 border-b bg-card/30 px-4 backdrop-blur-md sticky top-0 z-10">
@@ -208,7 +217,10 @@ export default function ChatPage() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-hidden flex flex-col relative">
+        <main 
+          className="flex-1 overflow-hidden flex flex-col relative"
+          onClick={handleContentClick}
+        >
           <ScrollArea ref={scrollRef} className="flex-1">
             <div className="flex flex-col min-h-full">
               {!messages || messages.length === 0 ? (
@@ -237,7 +249,10 @@ export default function ChatPage() {
                       <button 
                         key={i} 
                         className="group flex items-start gap-4 p-5 text-left bg-card hover:bg-accent/40 rounded-2xl border border-border/50 hover:border-primary/30 transition-all duration-300 shadow-sm hover:shadow-md"
-                        onClick={() => handleSendMessage(card.prompt)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSendMessage(card.prompt);
+                        }}
                       >
                         <div className="p-2.5 rounded-xl bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                           {card.icon}
@@ -285,12 +300,23 @@ export default function ChatPage() {
             </div>
           </ScrollArea>
 
-          <div className="bg-gradient-to-t from-background via-background/95 to-transparent pt-12 pb-4">
+          <div 
+            className="bg-gradient-to-t from-background via-background/95 to-transparent pt-12 pb-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <ChatInput onSend={handleSendMessage} disabled={isTyping} />
           </div>
         </main>
       </SidebarInset>
       <Toaster />
+    </>
+  )
+}
+
+export default function ChatPage() {
+  return (
+    <SidebarProvider>
+      <ChatPageContent />
     </SidebarProvider>
   )
 }

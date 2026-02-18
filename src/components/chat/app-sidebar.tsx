@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, Loader2, MoreVertical } from 'lucide-react'
+import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -13,6 +13,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarMenuAction,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import { useTheme } from 'next-themes'
@@ -22,7 +23,7 @@ import { signOut } from 'firebase/auth'
 import { collection, doc, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { useEffect, useMemo } from 'react'
-import { isToday, isYesterday, subDays, isAfter } from 'date-fns'
+import { isToday, isYesterday } from 'date-fns'
 
 const CATCHY_PREFIXES = [
   "Stellar", "Neon", "Cyber", "Lunar", "Aether", "Void", "Crystal", "Prism", 
@@ -47,6 +48,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const { theme, setTheme } = useTheme()
+  const { setOpen, setOpenMobile, isMobile } = useSidebar()
   const auth = useAuth()
   const db = useFirestore()
   const { user } = useUser()
@@ -104,8 +106,31 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
   const handleSignOut = () => signOut(auth);
 
+  const closeSidebarOnSelection = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    } else {
+      setOpen(false);
+    }
+  };
+
   const handleCreateNewChat = () => {
-    setActiveId(null); // Just reset UI to empty state for new chat
+    if (!db || !user?.uid) return;
+    
+    const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
+    const newId = newConvRef.id;
+    const catchyTitle = generateCatchyTitle();
+    
+    setDocumentNonBlocking(newConvRef, {
+      id: newId,
+      userId: user.uid,
+      title: catchyTitle,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    
+    setActiveId(newId);
+    closeSidebarOnSelection();
   }
 
   const handleDeleteConversation = (id: string, e: React.MouseEvent) => {
@@ -120,7 +145,10 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
     <SidebarMenuItem key={conv.id}>
       <SidebarMenuButton 
         isActive={activeId === conv.id}
-        onClick={() => setActiveId(conv.id)}
+        onClick={() => {
+          setActiveId(conv.id);
+          closeSidebarOnSelection();
+        }}
         className={cn(
           "group/btn transition-all duration-200 rounded-lg py-5",
           activeId === conv.id ? "bg-accent/10 font-semibold" : "hover:bg-accent/5"
@@ -187,10 +215,10 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
               </SidebarGroup>
             )}
             
-            {!conversations || conversations.length === 0 && (
+            {(!conversations || conversations.length === 0) && (
               <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden opacity-40">
-                <MessageSquare className="h-8 w-8 mx-auto mb-2" />
-                <p className="text-[10px] italic">Your chat history will appear here</p>
+                <MessageSquarePlus className="h-8 w-8 mx-auto mb-2" />
+                <p className="text-[10px] italic">Start a new conversation</p>
               </div>
             )}
           </>
