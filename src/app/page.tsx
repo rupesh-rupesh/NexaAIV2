@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -7,23 +6,22 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/s
 import { AppSidebar } from '@/components/chat/app-sidebar'
 import { MessageBubble } from '@/components/chat/message-bubble'
 import { ChatInput } from '@/components/chat/chat-input'
-import { useChatStore, Attachment } from '@/lib/chat-store'
+import { Attachment } from '@/lib/chat-store'
 import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-flow'
 import { Sparkles, MessageSquarePlus, Zap, Info, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Card } from '@/components/ui/card'
 import { Toaster } from '@/components/ui/toaster'
-import { useUser } from '@/firebase'
+import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
+import { collection, query, orderBy, doc, serverTimestamp, updateDoc } from 'firebase/firestore'
 
 export default function ChatPage() {
   const { user, isUserLoading } = useUser()
   const router = useRouter()
-  const { conversations, activeId, addMessage, deleteMessage, isLoaded, createConversation } = useChatStore()
+  const db = useFirestore()
+  const [activeId, setActiveId] = useState<string | null>(null)
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
-
-  const activeConversation = conversations.find(c => c.id === activeId)
-  const messages = activeConversation?.messages || []
 
   // Auth Guard
   useEffect(() => {
@@ -31,6 +29,17 @@ export default function ChatPage() {
       router.push('/login')
     }
   }, [user, isUserLoading, router])
+
+  // Messages Subscription
+  const messagesQuery = useMemoFirebase(() => {
+    if (!db || !user?.uid || !activeId) return null;
+    return query(
+      collection(db, 'users', user.uid, 'conversations', activeId, 'messages'),
+      orderBy('timestamp', 'asc')
+    );
+  }, [db, user?.uid, activeId]);
+
+  const { data: messages, isLoading: isMessagesLoading } = useCollection(messagesQuery);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -43,22 +52,49 @@ export default function ChatPage() {
   }, [messages, isTyping])
 
   const handleSendMessage = async (content: string, attachments?: Attachment[]) => {
-    let targetId = activeId
-    if (!targetId) {
-      targetId = createConversation()
+    if (!db || !user?.uid) return;
+    
+    let currentActiveId = activeId;
+
+    // Create conversation if it doesn't exist
+    if (!currentActiveId) {
+      const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
+      currentActiveId = newConvRef.id;
+      setDocumentNonBlocking(newConvRef, {
+        id: currentActiveId,
+        userId: user.uid,
+        title: content.substring(0, 30) + (content.length > 30 ? '...' : ''),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+      setActiveId(currentActiveId);
     }
 
+    const messagesRef = collection(db, 'users', user.uid, 'conversations', currentActiveId, 'messages');
+    
     // Add user message
-    addMessage(targetId, { role: 'user', content, attachments })
-    await generateAIResponse(targetId, content, attachments)
+    addDocumentNonBlocking(messagesRef, {
+      conversationId: currentActiveId,
+      senderType: 'user',
+      content,
+      timestamp: new Date().toISOString(),
+      attachments: attachments?.map(a => ({ name: a.name, type: a.type, url: a.url })) || []
+    });
+
+    // Update conversation timestamp
+    updateDoc(doc(db, 'users', user.uid, 'conversations', currentActiveId), {
+      updatedAt: serverTimestamp()
+    });
+
+    await generateAIResponse(currentActiveId, content, attachments);
   }
 
   const generateAIResponse = async (conversationId: string, userMessage: string, attachments?: Attachment[]) => {
     setIsTyping(true)
     try {
-      const history = (conversations.find(c => c.id === conversationId)?.messages || [])
+      const history = (messages || [])
         .map(m => ({
-          role: m.role,
+          role: m.senderType === 'user' ? 'user' : 'model' as 'user' | 'model',
           content: m.content
         }))
 
@@ -68,30 +104,32 @@ export default function ChatPage() {
         attachments: attachments?.map(a => ({ url: a.url, type: a.type }))
       })
 
-      addMessage(conversationId, { role: 'model', content: result.response })
+      if (db && user?.uid) {
+        const messagesRef = collection(db, 'users', user.uid, 'conversations', conversationId, 'messages');
+        addDocumentNonBlocking(messagesRef, {
+          conversationId,
+          senderType: 'ai',
+          content: result.response,
+          timestamp: new Date().toISOString()
+        });
+      }
     } catch (error) {
       console.error('AI Response failed', error)
-      addMessage(conversationId, { 
-        role: 'model', 
-        content: "I'm sorry, I encountered an error processing your request. Please try again." 
-      })
     } finally {
       setIsTyping(false)
     }
   }
 
   const handleRegenerate = async (messageId: string) => {
-    if (!activeId) return
+    if (!activeId || !db || !user?.uid || !messages) return
     
-    // Find the message to regenerate
     const messageIndex = messages.findIndex(m => m.id === messageId)
     if (messageIndex === -1) return
 
-    // Find the last user message before this AI message
     let lastUserMessage = ""
     let lastAttachments: Attachment[] | undefined
     for (let i = messageIndex - 1; i >= 0; i--) {
-      if (messages[i].role === 'user') {
+      if (messages[i].senderType === 'user') {
         lastUserMessage = messages[i].content
         lastAttachments = messages[i].attachments
         break
@@ -101,14 +139,14 @@ export default function ChatPage() {
     if (!lastUserMessage) return
 
     // Remove the current AI message and everything after it
-    const messagesToRemove = messages.slice(messageIndex).map(m => m.id)
-    messagesToRemove.forEach(id => deleteMessage(activeId, id))
+    for (let i = messageIndex; i < messages.length; i++) {
+      deleteDocumentNonBlocking(doc(db, 'users', user.uid, 'conversations', activeId, 'messages', messages[i].id));
+    }
 
-    // Re-trigger AI response
     await generateAIResponse(activeId, lastUserMessage, lastAttachments)
   }
 
-  if (isUserLoading || !user || !isLoaded) {
+  if (isUserLoading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -118,13 +156,13 @@ export default function ChatPage() {
 
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar activeId={activeId} setActiveId={setActiveId} />
       <SidebarInset className="flex flex-col h-screen overflow-hidden bg-background">
         <header className="flex h-14 items-center gap-4 border-b bg-card/50 px-4 backdrop-blur-md sticky top-0 z-10">
           <SidebarTrigger />
           <div className="flex-1">
             <h1 className="text-sm font-semibold truncate max-w-[200px] sm:max-w-md">
-              {activeConversation?.title || "Chatty Clone"}
+              {activeId ? "Conversation" : "Chatty Clone"}
             </h1>
           </div>
         </header>
@@ -132,7 +170,7 @@ export default function ChatPage() {
         <main className="flex-1 overflow-hidden flex flex-col relative">
           <ScrollArea ref={scrollRef} className="flex-1">
             <div className="flex flex-col min-h-full">
-              {messages.length === 0 ? (
+              {!messages || messages.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 gap-12 mt-12 sm:mt-24">
                   <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
                     <div className="relative h-16 w-16 bg-primary rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20">
@@ -171,7 +209,17 @@ export default function ChatPage() {
               ) : (
                 <div className="py-4">
                   {messages.map((m) => (
-                    <MessageBubble key={m.id} message={m} onRegenerate={handleRegenerate} />
+                    <MessageBubble 
+                      key={m.id} 
+                      message={{
+                        id: m.id,
+                        role: m.senderType === 'user' ? 'user' : 'model',
+                        content: m.content,
+                        timestamp: m.timestamp,
+                        attachments: m.attachments
+                      }} 
+                      onRegenerate={handleRegenerate} 
+                    />
                   ))}
                   {isTyping && (
                     <div className="group flex w-full flex-col gap-2 py-8 bg-muted/30">

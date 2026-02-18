@@ -1,16 +1,15 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
-import { initiateEmailSignIn, initiateEmailSignUp, initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { initiateEmailSignIn, initiateEmailSignUp, initiateAnonymousSignIn, initiateGoogleSignIn } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Zap, Loader2, Github } from 'lucide-react';
+import { Zap, Loader2, Chrome } from 'lucide-react';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -36,6 +35,11 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     initiateEmailSignUp(auth, email, password);
+  };
+
+  const handleGoogleSignIn = () => {
+    setIsLoading(true);
+    initiateGoogleSignIn(auth);
   };
 
   const handleAnonymousSignIn = () => {
@@ -142,12 +146,13 @@ export default function LoginPage() {
             </div>
           </div>
           <CardFooter className="flex flex-col gap-4">
-            <Button variant="outline" className="w-full" onClick={handleAnonymousSignIn} disabled={isLoading}>
-              Guest Mode (Anonymous)
+            <Button variant="outline" className="w-full gap-2" onClick={handleGoogleSignIn} disabled={isLoading}>
+              <Chrome className="h-4 w-4" />
+              Sign in with Google
             </Button>
-            <p className="px-8 text-center text-sm text-muted-foreground">
-              By clicking continue, you agree to our Terms of Service and Privacy Policy.
-            </p>
+            <Button variant="ghost" className="w-full" onClick={handleAnonymousSignIn} disabled={isLoading}>
+              Continue as Guest
+            </Button>
           </CardFooter>
         </Card>
       </div>

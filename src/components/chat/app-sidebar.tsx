@@ -1,7 +1,6 @@
-
 "use client"
 
-import { Plus, MessageSquare, Trash2, Settings, UserCircle, LogOut, Sun, Moon } from 'lucide-react'
+import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, Loader2 } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -14,30 +13,89 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarMenuAction,
-  useSidebar
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
-import { useChatStore } from '@/lib/chat-store'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
-import { useAuth, useUser } from '@/firebase'
+import { useAuth, useUser, useFirestore, useCollection, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { signOut } from 'firebase/auth'
+import { collection, doc, query, orderBy, serverTimestamp } from 'firebase/firestore'
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import { useEffect } from 'react'
 
-export function AppSidebar() {
-  const { conversations, activeId, setActiveId, createConversation, deleteConversation } = useChatStore()
+interface AppSidebarProps {
+  activeId: string | null
+  setActiveId: (id: string | null) => void
+}
+
+export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const { theme, setTheme } = useTheme()
   const auth = useAuth()
+  const db = useFirestore()
   const { user } = useUser()
+
+  // Profile Sync
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
+  const { data: profile } = useDoc(userProfileRef);
+
+  useEffect(() => {
+    if (user && userProfileRef && !profile) {
+      setDocumentNonBlocking(userProfileRef, {
+        id: user.uid,
+        email: user.email || '',
+        displayName: user.displayName || 'Guest User',
+        avatarUrl: user.photoURL || '',
+        preferredTheme: theme || 'system',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    }
+  }, [user, userProfileRef, profile, theme]);
+
+  // Conversations History
+  const conversationsQuery = useMemoFirebase(() => {
+    if (!db || !user?.uid) return null;
+    return query(
+      collection(db, 'users', user.uid, 'conversations'),
+      orderBy('updatedAt', 'desc')
+    );
+  }, [db, user?.uid]);
+
+  const { data: conversations, isLoading } = useCollection(conversationsQuery);
 
   const handleSignOut = () => {
     signOut(auth);
+  }
+
+  const handleCreateNewChat = () => {
+    if (!db || !user?.uid) return;
+    const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
+    setDocumentNonBlocking(newConvRef, {
+      id: newConvRef.id,
+      userId: user.uid,
+      title: 'New Chat',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    setActiveId(newConvRef.id);
+  }
+
+  const handleDeleteConversation = (id: string) => {
+    if (!db || !user?.uid) return;
+    const convRef = doc(db, 'users', user.uid, 'conversations', id);
+    deleteDocumentNonBlocking(convRef);
+    if (activeId === id) setActiveId(null);
   }
 
   return (
     <Sidebar collapsible="icon" className="border-r shadow-sm">
       <SidebarHeader className="p-4">
         <Button 
-          onClick={() => createConversation()}
+          onClick={handleCreateNewChat}
           className="w-full justify-start gap-3 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 bg-primary text-primary-foreground font-semibold"
         >
           <Plus className="h-4 w-4" />
@@ -50,29 +108,35 @@ export function AppSidebar() {
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 font-bold tracking-tight text-xs uppercase opacity-60">History</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {conversations.map((conv) => (
-                <SidebarMenuItem key={conv.id}>
-                  <SidebarMenuButton 
-                    isActive={activeId === conv.id}
-                    onClick={() => setActiveId(conv.id)}
-                    className={cn(
-                      "group/btn transition-colors duration-200",
-                      activeId === conv.id ? "bg-accent/10" : "hover:bg-accent/5"
-                    )}
-                  >
-                    <MessageSquare className="h-4 w-4" />
-                    <span className="truncate group-data-[collapsible=icon]:hidden">{conv.title}</span>
-                  </SidebarMenuButton>
-                  <SidebarMenuAction 
-                    onClick={() => deleteConversation(conv.id)}
-                    showOnHover
-                    className="group-data-[collapsible=icon]:hidden text-muted-foreground hover:text-destructive transition-colors"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </SidebarMenuAction>
-                </SidebarMenuItem>
-              ))}
-              {conversations.length === 0 && (
+              {isLoading ? (
+                <div className="flex justify-center p-4">
+                  <Loader2 className="h-4 w-4 animate-spin opacity-50" />
+                </div>
+              ) : (
+                conversations?.map((conv) => (
+                  <SidebarMenuItem key={conv.id}>
+                    <SidebarMenuButton 
+                      isActive={activeId === conv.id}
+                      onClick={() => setActiveId(conv.id)}
+                      className={cn(
+                        "group/btn transition-colors duration-200",
+                        activeId === conv.id ? "bg-accent/10" : "hover:bg-accent/5"
+                      )}
+                    >
+                      <MessageSquare className="h-4 w-4" />
+                      <span className="truncate group-data-[collapsible=icon]:hidden">{conv.title}</span>
+                    </SidebarMenuButton>
+                    <SidebarMenuAction 
+                      onClick={() => handleDeleteConversation(conv.id)}
+                      showOnHover
+                      className="group-data-[collapsible=icon]:hidden text-muted-foreground hover:text-destructive transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </SidebarMenuAction>
+                  </SidebarMenuItem>
+                ))
+              )}
+              {!isLoading && conversations?.length === 0 && (
                 <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden">
                   <p className="text-xs text-muted-foreground italic">No conversations yet</p>
                 </div>
@@ -93,11 +157,21 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton>
-              <UserCircle className="h-4 w-4" />
-              <span className="group-data-[collapsible=icon]:hidden truncate">
-                {user?.email || (user?.isAnonymous ? 'Guest User' : 'My Profile')}
-              </span>
+            <SidebarMenuButton className="h-12">
+              <Avatar className="h-6 w-6">
+                <AvatarImage src={profile?.avatarUrl || user?.photoURL || ''} />
+                <AvatarFallback>
+                  <UserCircle className="h-4 w-4" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col min-w-0 group-data-[collapsible=icon]:hidden">
+                <span className="truncate font-medium">
+                  {profile?.displayName || user?.displayName || 'Guest'}
+                </span>
+                <span className="truncate text-[10px] text-muted-foreground">
+                  {user?.email || 'Anonymous'}
+                </span>
+              </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
