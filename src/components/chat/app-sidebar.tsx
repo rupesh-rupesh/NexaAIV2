@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X } from 'lucide-react'
+import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, Search, SquarePen, ChevronDown } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -16,14 +16,16 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { useAuth, useUser, useFirestore, useCollection, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { signOut } from 'firebase/auth'
 import { collection, doc, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { isToday, isYesterday } from 'date-fns'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 interface AppSidebarProps {
   activeId: string | null
@@ -36,6 +38,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const auth = useAuth()
   const db = useFirestore()
   const { user } = useUser()
+  const [searchQuery, setSearchQuery] = useState('')
 
   // Profile Sync
   const userProfileRef = useMemoFirebase(() => {
@@ -70,15 +73,20 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
   const { data: conversations, isLoading } = useCollection(conversationsQuery);
 
-  // Grouping logic for history
+  // Filtered and Grouped conversations
+  const filteredConversations = useMemo(() => {
+    if (!conversations) return [];
+    return conversations.filter(conv => 
+      conv.title.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [conversations, searchQuery]);
+
   const groupedConversations = useMemo(() => {
-    if (!conversations) return { today: [], yesterday: [], older: [] };
-    
     const today: any[] = [];
     const yesterday: any[] = [];
     const older: any[] = [];
 
-    conversations.forEach((conv) => {
+    filteredConversations.forEach((conv) => {
       const date = conv.updatedAt instanceof Timestamp ? conv.updatedAt.toDate() : new Date();
       if (isToday(date)) today.push(conv);
       else if (isYesterday(date)) yesterday.push(conv);
@@ -86,15 +94,13 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
     });
 
     return { today, yesterday, older };
-  }, [conversations]);
+  }, [filteredConversations]);
 
   const handleSignOut = () => signOut(auth);
 
   const closeSidebarOnSelection = () => {
     if (isMobile) {
       setOpenMobile(false);
-    } else {
-      setOpen(false);
     }
   };
 
@@ -120,12 +126,11 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
           closeSidebarOnSelection();
         }}
         className={cn(
-          "group/btn transition-all duration-200 rounded-lg py-5",
-          activeId === conv.id ? "bg-accent/10 font-semibold" : "hover:bg-accent/5"
+          "group/btn transition-all duration-200 rounded-lg py-5 px-3",
+          activeId === conv.id ? "bg-accent/15 font-medium" : "hover:bg-accent/5"
         )}
       >
-        <MessageSquare className={cn("h-4 w-4 shrink-0", activeId === conv.id ? "text-primary" : "text-muted-foreground")} />
-        <span className="truncate group-data-[collapsible=icon]:hidden">{conv.title}</span>
+        <span className="truncate group-data-[collapsible=icon]:hidden flex-1">{conv.title}</span>
       </SidebarMenuButton>
       <SidebarMenuAction 
         onClick={(e) => handleDeleteConversation(conv.id, e)}
@@ -138,24 +143,37 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   );
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-border/40 bg-card/50 backdrop-blur-xl">
-      <SidebarHeader className="p-4 flex flex-row items-center gap-2">
-        <Button 
-          onClick={handleCreateNewChat}
-          className="flex-1 justify-start gap-3 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 bg-primary text-primary-foreground font-semibold h-11"
-        >
-          <Plus className="h-5 w-5" />
-          <span className="group-data-[collapsible=icon]:hidden">New chat</span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => isMobile ? setOpenMobile(false) : setOpen(false)}
-          className="group-data-[collapsible=icon]:hidden h-11 w-11 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground shrink-0"
-          title="Close sidebar"
-        >
-          <X className="h-5 w-5" />
-        </Button>
+    <Sidebar collapsible="icon" className="border-r border-border/40 bg-background">
+      <SidebarHeader className="p-4 flex flex-col gap-4">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 group-data-[collapsible=icon]:hidden">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search" 
+              className="pl-9 h-11 bg-muted/50 border-none rounded-xl focus-visible:ring-1 focus-visible:ring-primary/20"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleCreateNewChat}
+            className="h-11 w-11 rounded-xl hover:bg-muted text-muted-foreground shrink-0"
+            title="New Chat"
+          >
+            <SquarePen className="h-5 w-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => isMobile ? setOpenMobile(false) : setOpen(false)}
+            className="hidden group-data-[collapsible=icon]:hidden h-11 w-11 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground shrink-0"
+            title="Close sidebar"
+          >
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
       </SidebarHeader>
 
       <SidebarContent className="px-2">
@@ -169,7 +187,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
           <>
             {groupedConversations.today.length > 0 && (
               <SidebarGroup>
-                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/60 uppercase">Today</SidebarGroupLabel>
+                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-3 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/40 uppercase">Today</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>{groupedConversations.today.map(renderConversationItem)}</SidebarMenu>
                 </SidebarGroupContent>
@@ -178,7 +196,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
             {groupedConversations.yesterday.length > 0 && (
               <SidebarGroup>
-                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/60 uppercase">Yesterday</SidebarGroupLabel>
+                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-3 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/40 uppercase">Yesterday</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>{groupedConversations.yesterday.map(renderConversationItem)}</SidebarMenu>
                 </SidebarGroupContent>
@@ -187,61 +205,56 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
             {groupedConversations.older.length > 0 && (
               <SidebarGroup>
-                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/60 uppercase">Previous</SidebarGroupLabel>
+                <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-3 mb-2 text-[10px] font-bold tracking-widest text-muted-foreground/40 uppercase">Previous</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>{groupedConversations.older.map(renderConversationItem)}</SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
             )}
             
-            {(!conversations || conversations.length === 0) && (
+            {filteredConversations.length === 0 && !isLoading && (
               <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden opacity-40">
                 <MessageSquarePlus className="h-8 w-8 mx-auto mb-2" />
-                <p className="text-[10px] italic">Start a new conversation</p>
+                <p className="text-[10px] italic">
+                  {searchQuery ? 'No chats match your search' : 'Start a new conversation'}
+                </p>
               </div>
             )}
           </>
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-border/40 p-3 bg-card/20">
+      <SidebarFooter className="p-3 bg-background">
         <SidebarMenu>
-           <SidebarMenuItem>
-            <SidebarMenuButton 
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="rounded-lg hover:bg-accent/10"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              <span className="group-data-[collapsible=icon]:hidden">
-                {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
-            <div className="flex items-center gap-3 p-2 rounded-xl bg-accent/5 group-data-[collapsible=icon]:p-1">
-              <Avatar className="h-8 w-8 border-2 border-background shadow-sm">
-                <AvatarImage src={profile?.avatarUrl || user?.photoURL || ''} />
-                <AvatarFallback className="bg-primary/10 text-primary">
-                  <UserCircle className="h-5 w-5" />
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col min-w-0 group-data-[collapsible=icon]:hidden flex-1">
-                <span className="truncate text-xs font-bold leading-none mb-1">
-                  {profile?.displayName || user?.displayName || 'Guest'}
-                </span>
-                <span className="truncate text-[9px] text-muted-foreground leading-none">
-                  {user?.email || 'Anonymous Guest'}
-                </span>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-7 w-7 rounded-lg hover:text-destructive group-data-[collapsible=icon]:hidden"
-                onClick={handleSignOut}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </Button>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton className="h-12 rounded-xl hover:bg-muted group-data-[collapsible=icon]:p-0">
+                  <Avatar className="h-8 w-8 border border-border/50">
+                    <AvatarImage src={profile?.avatarUrl || user?.photoURL || ''} />
+                    <AvatarFallback className="bg-primary/10 text-primary">
+                      <UserCircle className="h-5 w-5" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 flex items-center justify-between min-w-0 group-data-[collapsible=icon]:hidden ml-2">
+                    <span className="truncate text-sm font-medium">
+                      {profile?.displayName || user?.displayName || 'Guest'}
+                    </span>
+                    <ChevronDown className="h-4 w-4 text-muted-foreground ml-2" />
+                  </div>
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="start" className="w-56 rounded-xl shadow-xl border-border/50">
+                <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-lg h-10">
+                  {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                  <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleSignOut} className="rounded-lg h-10 text-destructive focus:text-destructive">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
