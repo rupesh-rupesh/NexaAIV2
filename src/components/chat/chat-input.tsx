@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from 'react'
@@ -206,12 +205,12 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
         </div>
       )}
 
-      <div className="relative flex items-end gap-2 rounded-[24px] border bg-card p-2 shadow-xl ring-offset-background focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
+      <div className="relative flex items-center gap-2 rounded-full border bg-card/50 px-3 py-1.5 shadow-xl backdrop-blur-md focus-within:ring-2 focus-within:ring-primary/20 transition-all duration-300">
         <input type="file" multiple className="hidden" ref={fileInputRef} onChange={handleFileChange} />
         <Button 
           variant="ghost" 
           size="icon" 
-          className="h-10 w-10 shrink-0 rounded-2xl text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+          className="h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-primary"
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled || isUploading}
         >
@@ -225,19 +224,19 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           onKeyDown={handleKeyDown}
           placeholder={isListening ? "Listening..." : "Message NexaAI..."}
           className={cn(
-            "min-h-[44px] max-h-48 flex-1 border-none bg-transparent py-3 focus-visible:ring-0 shadow-none resize-none px-1 text-[15px] font-medium placeholder:text-muted-foreground/60",
+            "min-h-[44px] max-h-48 flex-1 border-none bg-transparent py-3 focus-visible:ring-0 shadow-none resize-none px-1 text-[15px] font-medium placeholder:text-muted-foreground/50",
             isListening && "placeholder:text-primary animate-pulse"
           )}
           rows={1}
           disabled={disabled}
         />
 
-        <div className="flex items-center gap-1 shrink-0 pb-1 pr-1">
+        <div className="flex items-center gap-1 shrink-0">
           <Button 
             variant="ghost" 
             size="icon" 
             className={cn(
-              "h-10 w-10 rounded-2xl transition-all duration-300",
+              "h-10 w-10 rounded-full transition-all duration-300",
               isListening ? "text-primary bg-primary/10 animate-pulse" : "text-muted-foreground hover:bg-muted hover:text-primary"
             )}
             onClick={toggleListening}
@@ -251,7 +250,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
             <Button 
               onClick={handleSend} 
               disabled={disabled || isUploading || (!input.trim() && attachments.length === 0)}
-              className="h-9 w-9 rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-90"
+              className="h-10 w-10 rounded-full bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all active:scale-95"
               size="icon"
             >
               <SendHorizontal className="h-5 w-5" />
@@ -259,7 +258,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           )}
         </div>
       </div>
-      <p className="mt-2 text-center text-[11px] font-medium text-muted-foreground/60 tracking-tight">
+      <p className="mt-3 text-center text-[11px] font-medium text-muted-foreground/40 tracking-tight">
         NexaAI may display inaccurate info. Always double-check important details.
       </p>
     </div>

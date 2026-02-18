@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react'
@@ -84,17 +83,17 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
 
   return (
     <div className={cn(
-      "group flex w-full flex-col gap-2 py-8 transition-colors duration-300",
-      isAi ? "bg-muted/20" : "bg-transparent"
+      "group flex w-full flex-col gap-2 py-6 transition-colors duration-300",
+      isAi ? "bg-muted/5" : "bg-transparent"
     )}>
       <div className="mx-auto flex w-full max-w-3xl gap-4 px-4 sm:px-6">
         <div className="flex-shrink-0 pt-0.5">
           {isAi ? (
-            <div className="h-9 w-9 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 transition-transform hover:scale-105">
-              <Zap className="h-5 w-5 text-white" />
+            <div className="h-9 w-9 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/20">
+              <Zap className="h-5 w-5 text-white fill-current" />
             </div>
           ) : (
-            <div className="relative h-9 w-9 overflow-hidden rounded-2xl border bg-accent shadow-sm">
+            <div className="relative h-9 w-9 overflow-hidden rounded-full border border-border/50 bg-accent">
               <Image
                 src={userAvatar}
                 alt="User"
@@ -105,18 +104,15 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
             </div>
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center justify-between">
-            <div className="text-[13px] font-bold tracking-tight text-foreground/80">
+            <div className="text-[13px] font-bold tracking-tight text-foreground/90">
               {isAi ? "NexaAI" : "You"}
-            </div>
-            <div className="text-[10px] font-medium text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
-              {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </div>
           </div>
           
           {message.attachments && message.attachments.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-2">
+            <div className="flex flex-wrap gap-2 mt-2 mb-2">
               {message.attachments.map((file, i) => (
                 <div key={i} className="relative group max-w-[280px] rounded-xl overflow-hidden border bg-background shadow-sm hover:shadow-md transition-all">
                   {file.type.startsWith('image/') ? (
@@ -162,12 +158,12 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
           <div className="prose prose-sm dark:prose-invert max-w-none text-[15px] leading-relaxed tracking-normal break-words whitespace-pre-wrap text-foreground/90 font-medium">
             {displayedContent}
             {isTyping && (
-              <span className="inline-block w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle rounded-full" />
+              <span className="inline-flex w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle rounded-full" />
             )}
           </div>
 
           {isAi && !isTyping && (
-            <div className="flex items-center gap-1 mt-4 opacity-0 group-hover:opacity-100 transition-opacity animate-in fade-in slide-in-from-top-1">
+            <div className="flex items-center gap-1 mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
               <Button 
                 variant="ghost" 
                 size="icon" 

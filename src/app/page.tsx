@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -211,29 +210,26 @@ function ChatPageContent() {
     )
   }
 
-  const activeTitle = conversations?.find(c => c.id === activeId)?.title || "NexaAI";
+  const activeTitle = conversations?.find(c => c.id === activeId)?.title || "New Chat";
 
   return (
     <>
       <AppSidebar activeId={activeId} setActiveId={setActiveId} />
       <SidebarInset className="flex flex-col h-screen overflow-hidden bg-background">
         <header 
-          className="flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-xl sticky top-0 z-20 cursor-pointer"
+          className="flex h-14 items-center gap-4 border-b border-border/40 bg-background/50 px-4 backdrop-blur-xl sticky top-0 z-20"
           onClick={handleContainerClick}
         >
           <SidebarTrigger onClick={(e) => e.stopPropagation()} />
           <div className="flex-1 min-w-0">
             <h1 className="text-sm font-bold tracking-tight truncate">
-              {activeId ? activeTitle : "NexaAI Assistant"}
+              {activeTitle}
             </h1>
           </div>
           <div className="flex items-center gap-3">
              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
                 <Zap className="h-3 w-3 fill-current" />
                 <span className="text-[10px] font-bold uppercase tracking-wider">Flash 2.5</span>
-             </div>
-             <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
-                <Bot className="h-4 w-4 text-muted-foreground" />
              </div>
           </div>
         </header>
@@ -248,9 +244,9 @@ function ChatPageContent() {
                 <div className="flex-1 flex flex-col items-center justify-center p-6 gap-12 max-w-4xl mx-auto w-full mt-12 sm:mt-24">
                   <div className="flex flex-col items-center gap-6 text-center animate-in fade-in zoom-in-95 duration-1000">
                     <div className="relative group">
-                      <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-3xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
-                      <div className="relative h-20 w-20 bg-background rounded-3xl flex items-center justify-center shadow-xl border border-border">
-                        <Zap className="h-10 w-10 text-primary" />
+                      <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+                      <div className="relative h-20 w-20 bg-background rounded-full flex items-center justify-center shadow-xl border border-border">
+                        <Zap className="h-10 w-10 text-primary fill-current" />
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -291,7 +287,7 @@ function ChatPageContent() {
                   </div>
                 </div>
               ) : (
-                <div className="py-8 pb-16">
+                <div className="py-4 pb-16">
                   {messages.map((m) => (
                     <MessageBubble 
                       key={m.id} 
@@ -306,11 +302,11 @@ function ChatPageContent() {
                     />
                   ))}
                   {isTyping && (
-                    <div className="group flex w-full flex-col gap-2 py-8 bg-muted/20">
-                      <div className="mx-auto flex w-full max-w-3xl gap-4 px-4">
-                        <div className="flex-shrink-0">
-                          <div className="h-9 w-9 bg-primary rounded-2xl flex items-center justify-center shadow-lg animate-pulse">
-                            <Zap className="h-5 w-5 text-white" />
+                    <div className="group flex w-full flex-col gap-2 py-6 bg-muted/5">
+                      <div className="mx-auto flex w-full max-w-3xl gap-4 px-4 sm:px-6">
+                        <div className="flex-shrink-0 pt-0.5">
+                          <div className="h-9 w-9 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/20">
+                            <Zap className="h-5 w-5 text-white fill-current animate-pulse" />
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 pt-3">
@@ -327,7 +323,7 @@ function ChatPageContent() {
           </ScrollArea>
 
           <div 
-            className="bg-gradient-to-t from-background via-background to-transparent pt-12 pb-4"
+            className="bg-gradient-to-t from-background via-background/80 to-transparent pt-12 pb-6"
             onClick={(e) => e.stopPropagation()}
           >
             <ChatInput onSend={handleSendMessage} disabled={isTyping} />
