@@ -6,7 +6,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/s
 import { AppSidebar } from '@/components/chat/app-sidebar'
 import { MessageBubble } from '@/components/chat/message-bubble'
 import { ChatInput } from '@/components/chat/chat-input'
-import { useChatStore } from '@/lib/chat-store'
+import { useChatStore, Attachment } from '@/lib/chat-store'
 import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-flow'
 import { Sparkles, MessageSquarePlus, Zap, Info } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -31,22 +31,21 @@ export default function ChatPage() {
     }
   }, [messages, isTyping])
 
-  const handleSendMessage = async (content: string) => {
+  const handleSendMessage = async (content: string, attachments?: Attachment[]) => {
     let targetId = activeId
     if (!targetId) {
       targetId = createConversation()
     }
 
     // Add user message
-    addMessage(targetId, { role: 'user', content })
-    await generateAIResponse(targetId, content)
+    addMessage(targetId, { role: 'user', content, attachments })
+    await generateAIResponse(targetId, content, attachments)
   }
 
-  const generateAIResponse = async (conversationId: string, userMessage: string) => {
+  const generateAIResponse = async (conversationId: string, userMessage: string, attachments?: Attachment[]) => {
     setIsTyping(true)
     try {
       const history = (conversations.find(c => c.id === conversationId)?.messages || [])
-        .filter(m => m.content !== userMessage) // avoid duplicates in context if it was just added
         .map(m => ({
           role: m.role,
           content: m.content
@@ -54,7 +53,8 @@ export default function ChatPage() {
 
       const result = await aiConversationalResponse({
         message: userMessage,
-        conversationHistory: history
+        conversationHistory: history,
+        attachments: attachments?.map(a => ({ url: a.url, type: a.type }))
       })
 
       addMessage(conversationId, { role: 'model', content: result.response })
@@ -78,9 +78,11 @@ export default function ChatPage() {
 
     // Find the last user message before this AI message
     let lastUserMessage = ""
+    let lastAttachments: Attachment[] | undefined
     for (let i = messageIndex - 1; i >= 0; i--) {
       if (messages[i].role === 'user') {
         lastUserMessage = messages[i].content
+        lastAttachments = messages[i].attachments
         break
       }
     }
@@ -92,7 +94,7 @@ export default function ChatPage() {
     messagesToRemove.forEach(id => deleteMessage(activeId, id))
 
     // Re-trigger AI response
-    await generateAIResponse(activeId, lastUserMessage)
+    await generateAIResponse(activeId, lastUserMessage, lastAttachments)
   }
 
   if (!isLoaded) return null

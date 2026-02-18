@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file defines a Genkit flow for generating AI conversational responses.
@@ -10,12 +11,18 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const AttachmentSchema = z.object({
+  url: z.string().describe("The file as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  type: z.string().describe("The MIME type of the file.")
+});
+
 const AiConversationalResponseInputSchema = z.object({
   message: z.string().describe('The user message to respond to.'),
   conversationHistory: z.array(z.object({
     role: z.enum(['user', 'model']),
     content: z.string(),
   })).optional().describe('An optional array of previous messages to provide conversation context.'),
+  attachments: z.array(AttachmentSchema).optional().describe('An optional array of attached files or images.'),
 });
 export type AiConversationalResponseInput = z.infer<typeof AiConversationalResponseInputSchema>;
 
@@ -28,12 +35,22 @@ const aiConversationalResponsePrompt = ai.definePrompt({
   name: 'aiConversationalResponsePrompt',
   input: {schema: AiConversationalResponseInputSchema},
   output: {schema: AiConversationalResponseOutputSchema},
-  prompt: `You are a helpful and engaging AI assistant designed for natural and context-aware conversations. Your goal is to provide relevant and intelligent responses to user inputs, maintaining a natural and engaging tone. Add useful snippets of information when appropriate to enhance the conversation.
+  prompt: `You are a helpful and engaging AI assistant designed for natural and context-aware conversations. Your goal is to provide relevant and intelligent responses to user inputs, maintaining a natural and engaging tone. 
 
 {{#if conversationHistory}}
 Current Conversation Context:
 {{#each conversationHistory}}
 {{this.role}}: {{{this.content}}}
+{{/each}}
+{{/if}}
+
+{{#if attachments}}
+The user has attached the following files:
+{{#each attachments}}
+- File with MIME type: {{{this.type}}}
+{{#if (eq (substring this.type 0 5) "image")}}
+  {{media url=this.url}}
+{{/if}}
 {{/each}}
 {{/if}}
 

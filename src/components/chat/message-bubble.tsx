@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import { PlaceHolderImages } from '@/lib/placeholder-images'
 import { Button } from '@/components/ui/button'
-import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2 } from 'lucide-react'
+import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download } from 'lucide-react'
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow'
 import { useToast } from '@/hooks/use-toast'
 
@@ -25,8 +25,11 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const [isTyping, setIsTyping] = useState(false)
   const { toast } = useToast()
   
-  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || "https://picsum.photos/seed/user/100/100"
-  const aiAvatar = PlaceHolderImages.find(img => img.id === 'ai-avatar')?.imageUrl || "https://picsum.photos/seed/ai/100/100"
+  const userAvatarObj = PlaceHolderImages.find(img => img.id === 'user-avatar')
+  const aiAvatarObj = PlaceHolderImages.find(img => img.id === 'ai-avatar')
+  
+  const userAvatar = userAvatarObj?.imageUrl || "https://picsum.photos/seed/user/100/100"
+  const aiAvatar = aiAvatarObj?.imageUrl || "https://picsum.photos/seed/ai/100/100"
 
   // Typewriter effect for AI messages
   useEffect(() => {
@@ -116,6 +119,43 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
               {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </div>
           </div>
+          
+          {message.attachments && message.attachments.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-4">
+              {message.attachments.map((file, i) => (
+                <div key={i} className="relative group max-w-[240px] rounded-lg overflow-hidden border bg-background shadow-sm transition-transform hover:scale-[1.02]">
+                  {file.type.startsWith('image/') ? (
+                    <div className="relative aspect-video w-60">
+                      <Image 
+                        src={file.url} 
+                        alt={file.name} 
+                        fill 
+                        className="object-cover" 
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 p-3">
+                      <div className="p-2 rounded-md bg-muted">
+                        <FileIcon className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-medium truncate">{file.name}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase">{file.type.split('/')[1] || file.type}</div>
+                      </div>
+                      <a 
+                        href={file.url} 
+                        download={file.name}
+                        className="p-1.5 rounded-md hover:bg-muted text-muted-foreground transition-colors"
+                      >
+                        <Download className="h-4 w-4" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="prose prose-sm dark:prose-invert max-w-none text-base leading-relaxed break-words whitespace-pre-wrap relative">
             {displayedContent}
             {isTyping && (

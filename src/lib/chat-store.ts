@@ -3,11 +3,18 @@
 
 import { useState, useEffect } from 'react'
 
+export type Attachment = {
+  name: string
+  type: string
+  url: string // data URI or URL
+}
+
 export type Message = {
   id: string
   role: 'user' | 'model'
   content: string
   timestamp: string
+  attachments?: Attachment[]
 }
 
 export type Conversation = {
