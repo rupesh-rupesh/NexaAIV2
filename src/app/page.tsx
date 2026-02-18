@@ -1,9 +1,10 @@
+
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
-import { AppSidebar } from '@/components/chat/app-sidebar'
+import { AppSidebar, generateCatchyTitle } from '@/components/chat/app-sidebar'
 import { MessageBubble } from '@/components/chat/message-bubble'
 import { ChatInput } from '@/components/chat/chat-input'
 import { Attachment } from '@/lib/chat-store'
@@ -62,10 +63,11 @@ export default function ChatPage() {
     if (!currentActiveId) {
       const newConvRef = doc(collection(db, 'users', user.uid, 'conversations'));
       currentActiveId = newConvRef.id;
+      const catchyTitle = generateCatchyTitle();
       setDocumentNonBlocking(newConvRef, {
         id: currentActiveId,
         userId: user.uid,
-        title: content.substring(0, 30) + (content.length > 30 ? '...' : ''),
+        title: catchyTitle,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -176,7 +178,7 @@ export default function ChatPage() {
           <SidebarTrigger />
           <div className="flex-1">
             <h1 className="text-sm font-semibold truncate max-w-[200px] sm:max-w-md">
-              {activeId ? "Conversation" : "Chatty Clone"}
+              {activeId ? (conversations?.find(c => c.id === activeId)?.title || "Conversation") : "Chatty Clone"}
             </h1>
           </div>
         </header>
