@@ -1,6 +1,7 @@
+
 "use client"
 
-import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, Search, SquarePen, ChevronDown } from 'lucide-react'
+import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, Search, SquarePen, ChevronDown, LayoutDashboard } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -25,7 +26,8 @@ import { collection, doc, query, orderBy, serverTimestamp, Timestamp } from 'fir
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { useEffect, useMemo, useState } from 'react'
 import { isToday, isYesterday } from 'date-fns'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { useRouter } from 'next/navigation'
 
 interface AppSidebarProps {
   activeId: string | null
@@ -38,6 +40,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const auth = useAuth()
   const db = useFirestore()
   const { user } = useUser()
+  const router = useRouter()
   const [searchQuery, setSearchQuery] = useState('')
 
   // Profile Sync
@@ -56,6 +59,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
         displayName: user.displayName || 'Guest User',
         avatarUrl: user.photoURL || '',
         preferredTheme: theme || 'system',
+        isAdmin: false, // Default to non-admin
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -245,6 +249,15 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56 rounded-xl shadow-xl border-border/50">
+                {profile?.isAdmin && (
+                  <>
+                    <DropdownMenuItem onClick={() => router.push('/admin')} className="rounded-lg h-10 font-bold text-primary">
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      <span>Admin Dashboard</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-lg h-10">
                   {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
                   <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>

@@ -1,91 +1,47 @@
-/**
- * # Firestore Security Rules: Chatty Clone
- *
- * ## Core Philosophy
- * This ruleset implements a strict user-ownership model designed for a private messaging application.
- * Access is governed by the hierarchical path structure, ensuring that users can only access data 
- * within their own `/users/{userId}` tree. 
- *
- * ## Data Structure
- * Data is organized hierarchically to simplify authorization:
- * - `/users/{userId}`: Root profile for a specific user.
- * - `/users/{userId}/conversations/{conversationId}`: Chat sessions owned by the user.
- * - `/users/{userId}/conversations/{conversationId}/messages/{messageId}`: Messages within a session.
- *
- * ## Key Security Decisions
- * - **Authorization Independence**: Critical fields like `userId` are denormalized (copied) onto 
- *   sub-resources (Conversations and Messages). This allows rules to verify ownership directly 
- *   using the document's data without performing expensive cross-collection lookups (`get()` calls).
- * - **Path-Identity Consistency**: Rules enforce that the internal `id` or `userId` fields of a 
- *   document must match the `userId` segment in the URL path.
- * - **Strict Privacy**: No data is public. Even listing users is disallowed to prevent 
- *   enumeration of the user base.
- * - **Prototyping Flexibility**: While authorization is strictly enforced (who can access), 
- *   data shapes (what the data looks like) are not constrained, allowing for rapid front-end iteration.
- */
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- HELPER FUNCTIONS ---
-
-    /** @description Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Combines ownership check with a check that the document exists for updates/deletes. */
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
+    function isAdmin() {
+      // Simple admin check: Check if user document has isAdmin: true
+      // Note: In production, custom claims or a specific whitelist is preferred.
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    // --- GLOBAL SETTINGS ---
+    match /settings/global {
+      allow read: if true; // Everyone can read global settings to apply theme/name
+      allow write: if isAdmin();
     }
 
     // --- COLLECTION RULES ---
-
-    /**
-     * @description Rules for user profiles. Users can only manage their own profile.
-     * @path /users/{userId}
-     * @allow (create) auth.uid 'user_123' writing to /users/user_123 where data.id == 'user_123'
-     * @deny (list) any user attempting to list all profiles.
-     * @principle Enforces path-based ownership and validates relational integrity of the user ID.
-     */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Prevent user enumeration for privacy.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if (isOwner(userId) && request.resource.data.isAdmin == resource.data.isAdmin) || isAdmin();
+      allow delete: if isAdmin();
 
-      /**
-       * @description Rules for conversations. Nested under the user for structural segregation.
-       * @path /users/{userId}/conversations/{conversationId}
-       * @allow (list) auth.uid 'user_123' listing /users/user_123/conversations
-       * @deny (create) auth.uid 'user_123' attempting to create a conversation for 'user_456'.
-       * @principle Uses denormalized userId to verify ownership without parent document lookups.
-       */
       match /conversations/{conversationId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-        allow delete: if isExistingOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId) || isAdmin();
+        allow delete: if isOwner(userId) || isAdmin();
 
-        /**
-         * @description Rules for individual messages.
-         * @path /users/{userId}/conversations/{conversationId}/messages/{messageId}
-         * @allow (get) auth.uid 'user_123' reading a message in their own conversation.
-         * @deny (update) auth.uid 'user_123' trying to change the 'userId' of an existing message.
-         * @principle Enforces relational integrity and immutability of the owner link.
-         */
         match /messages/{messageId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId) && request.resource.data.userId == userId;
-          allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-          allow delete: if isExistingOwner(userId);
+          allow get, list: if isOwner(userId) || isAdmin();
+          allow create: if isOwner(userId);
+          allow update: if isOwner(userId) || isAdmin();
+          allow delete: if isOwner(userId) || isAdmin();
         }
       }
     }
