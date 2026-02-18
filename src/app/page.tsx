@@ -2,24 +2,35 @@
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/chat/app-sidebar'
 import { MessageBubble } from '@/components/chat/message-bubble'
 import { ChatInput } from '@/components/chat/chat-input'
 import { useChatStore, Attachment } from '@/lib/chat-store'
 import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-flow'
-import { Sparkles, MessageSquarePlus, Zap, Info } from 'lucide-react'
+import { Sparkles, MessageSquarePlus, Zap, Info, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Card } from '@/components/ui/card'
 import { Toaster } from '@/components/ui/toaster'
+import { useUser } from '@/firebase'
 
 export default function ChatPage() {
+  const { user, isUserLoading } = useUser()
+  const router = useRouter()
   const { conversations, activeId, addMessage, deleteMessage, isLoaded, createConversation } = useChatStore()
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const activeConversation = conversations.find(c => c.id === activeId)
   const messages = activeConversation?.messages || []
+
+  // Auth Guard
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login')
+    }
+  }, [user, isUserLoading, router])
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -97,7 +108,13 @@ export default function ChatPage() {
     await generateAIResponse(activeId, lastUserMessage, lastAttachments)
   }
 
-  if (!isLoaded) return null
+  if (isUserLoading || !user || !isLoaded) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <SidebarProvider>

@@ -20,11 +20,18 @@ import { Button } from '@/components/ui/button'
 import { useChatStore } from '@/lib/chat-store'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
+import { useAuth, useUser } from '@/firebase'
+import { signOut } from 'firebase/auth'
 
 export function AppSidebar() {
   const { conversations, activeId, setActiveId, createConversation, deleteConversation } = useChatStore()
   const { theme, setTheme } = useTheme()
-  const { toggleSidebar } = useSidebar()
+  const auth = useAuth()
+  const { user } = useUser()
+
+  const handleSignOut = () => {
+    signOut(auth);
+  }
 
   return (
     <Sidebar collapsible="icon" className="border-r shadow-sm">
@@ -88,11 +95,16 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton>
               <UserCircle className="h-4 w-4" />
-              <span className="group-data-[collapsible=icon]:hidden">My Profile</span>
+              <span className="group-data-[collapsible=icon]:hidden truncate">
+                {user?.email || (user?.isAnonymous ? 'Guest User' : 'My Profile')}
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton className="text-destructive hover:text-destructive hover:bg-destructive/10">
+            <SidebarMenuButton 
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={handleSignOut}
+            >
               <LogOut className="h-4 w-4" />
               <span className="group-data-[collapsible=icon]:hidden">Log out</span>
             </SidebarMenuButton>
