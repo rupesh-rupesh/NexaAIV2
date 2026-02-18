@@ -13,8 +13,8 @@ import { Sparkles, MessageSquarePlus, Zap, Info, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Card } from '@/components/ui/card'
 import { Toaster } from '@/components/ui/toaster'
-import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
-import { collection, query, orderBy, doc, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
+import { collection, query, orderBy, doc, serverTimestamp, updateDoc, addDoc } from 'firebase/firestore'
 import { useToast } from '@/hooks/use-toast'
 
 export default function ChatPage() {
@@ -32,6 +32,17 @@ export default function ChatPage() {
       router.push('/login')
     }
   }, [user, isUserLoading, router])
+
+  // Conversations Subscription for the header title
+  const conversationsQuery = useMemoFirebase(() => {
+    if (!db || !user?.uid) return null;
+    return query(
+      collection(db, 'users', user.uid, 'conversations'),
+      orderBy('updatedAt', 'desc')
+    );
+  }, [db, user?.uid]);
+
+  const { data: conversations } = useCollection(conversationsQuery);
 
   // Messages Subscription
   const messagesQuery = useMemoFirebase(() => {
@@ -77,7 +88,7 @@ export default function ChatPage() {
     const messagesRef = collection(db, 'users', user.uid, 'conversations', currentActiveId, 'messages');
     
     // Add user message with explicit userId for security rules
-    addDocumentNonBlocking(messagesRef, {
+    addDoc(messagesRef, {
       conversationId: currentActiveId,
       userId: user.uid,
       senderType: 'user',
@@ -116,7 +127,7 @@ export default function ChatPage() {
       if (db && user?.uid) {
         const messagesRef = collection(db, 'users', user.uid, 'conversations', conversationId, 'messages');
         // Add AI message with explicit userId for security rules
-        addDocumentNonBlocking(messagesRef, {
+        addDoc(messagesRef, {
           conversationId,
           userId: user.uid,
           senderType: 'ai',
@@ -170,6 +181,8 @@ export default function ChatPage() {
     )
   }
 
+  const activeTitle = conversations?.find(c => c.id === activeId)?.title || "Chatty Clone";
+
   return (
     <SidebarProvider>
       <AppSidebar activeId={activeId} setActiveId={setActiveId} />
@@ -178,7 +191,7 @@ export default function ChatPage() {
           <SidebarTrigger />
           <div className="flex-1">
             <h1 className="text-sm font-semibold truncate max-w-[200px] sm:max-w-md">
-              {activeId ? (conversations?.find(c => c.id === activeId)?.title || "Conversation") : "Chatty Clone"}
+              {activeId ? activeTitle : "Chatty Clone"}
             </h1>
           </div>
         </header>
