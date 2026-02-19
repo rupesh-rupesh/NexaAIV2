@@ -67,13 +67,16 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   useEffect(() => {
     if (user && userProfileRef && !isProfileLoading && !profile && !hasSyncedRef.current) {
       hasSyncedRef.current = true;
+      // Grant admin status automatically for a specific email for testing/first setup
+      const isAdminEmail = user.email === 'admin@nexaai.com';
+      
       setDocumentNonBlocking(userProfileRef, {
         id: user.uid,
         email: user.email || '',
         displayName: user.displayName || user.email?.split('@')[0] || 'User',
         avatarUrl: user.photoURL || '',
         preferredTheme: theme || 'system',
-        isAdmin: false,
+        isAdmin: isAdminEmail,
         gender: '',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
