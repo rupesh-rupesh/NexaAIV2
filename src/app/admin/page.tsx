@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Save, RotateCcw, ShieldAlert, Palette, LayoutDashboard, ArrowLeft, Settings2 } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Loader2, Save, RotateCcw, ShieldAlert, Palette, LayoutDashboard, ArrowLeft, Settings2, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminDashboard() {
@@ -31,7 +32,11 @@ export default function AdminDashboard() {
     primaryColor: '',
     logoUrl: '',
     alertMessage: '',
-    showAlert: false
+    showAlert: false,
+    aboutMission: '',
+    aboutVision: '',
+    aboutDevBio: '',
+    aboutDevExpertise: ''
   });
 
   useEffect(() => {
@@ -41,7 +46,11 @@ export default function AdminDashboard() {
         primaryColor: settings.primaryColor || '262 83% 58%',
         logoUrl: settings.logoUrl || '',
         alertMessage: settings.alertMessage || '',
-        showAlert: settings.showAlert || false
+        showAlert: settings.showAlert || false,
+        aboutMission: settings.aboutMission || '',
+        aboutVision: settings.aboutVision || '',
+        aboutDevBio: settings.aboutDevBio || '',
+        aboutDevExpertise: settings.aboutDevExpertise || ''
       });
     }
   }, [settings]);
@@ -102,7 +111,7 @@ export default function AdminDashboard() {
             </Button>
             <div>
               <h1 className="text-3xl font-black tracking-tight">Admin Dashboard</h1>
-              <p className="text-muted-foreground font-medium">100% control over NexaAI branding and settings.</p>
+              <p className="text-muted-foreground font-medium">Manage NexaAI branding, content, and system settings.</p>
             </div>
           </div>
           <Button onClick={handleSave} className="gap-2 shadow-lg shadow-primary/20 h-11 px-6 rounded-2xl">
@@ -112,10 +121,14 @@ export default function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="branding" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-8 h-14 p-1 bg-card/50 backdrop-blur-md border rounded-2xl shadow-sm">
+          <TabsList className="grid w-full grid-cols-4 mb-8 h-14 p-1 bg-card/50 backdrop-blur-md border rounded-2xl shadow-sm">
             <TabsTrigger value="branding" className="rounded-xl gap-2 font-bold h-11">
               <Palette className="h-4 w-4" />
               Branding
+            </TabsTrigger>
+            <TabsTrigger value="about" className="rounded-xl gap-2 font-bold h-11">
+              <Info className="h-4 w-4" />
+              About Content
             </TabsTrigger>
             <TabsTrigger value="general" className="rounded-xl gap-2 font-bold h-11">
               <LayoutDashboard className="h-4 w-4" />
@@ -165,15 +178,62 @@ export default function AdminDashboard() {
                         <RotateCcw className="h-4 w-4" />
                       </Button>
                     </div>
-                    <div className="p-3 rounded-xl bg-primary/5 border border-primary/10">
-                      <p className="text-[10px] text-muted-foreground font-medium leading-relaxed">
-                        Tip: Use HSL format. Example: Indigo is <code className="text-primary">262 83% 58%</code>, Rose is <code className="text-primary">346 84% 61%</code>.
-                      </p>
-                    </div>
                   </div>
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          <TabsContent value="about">
+            <Card className="border-none shadow-xl bg-card/50 backdrop-blur-sm rounded-3xl">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Info className="h-5 w-5 text-primary" />
+                  About Content
+                </CardTitle>
+                <CardDescription>Update the information displayed in the "About NexaAI" section.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Mission Statement</Label>
+                  <Textarea 
+                    value={formData.aboutMission} 
+                    onChange={(e) => setFormData(prev => ({ ...prev, aboutMission: e.target.value }))}
+                    placeholder="What is NexaAI? Describe its core purpose."
+                    className="bg-muted/50 border-none rounded-xl min-h-[100px]"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">The Vision</Label>
+                  <Textarea 
+                    value={formData.aboutVision} 
+                    onChange={(e) => setFormData(prev => ({ ...prev, aboutVision: e.target.value }))}
+                    placeholder="Where is NexaAI heading? Describe long-term goals."
+                    className="bg-muted/50 border-none rounded-xl min-h-[100px]"
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Developer Bio</Label>
+                    <Textarea 
+                      value={formData.aboutDevBio} 
+                      onChange={(e) => setFormData(prev => ({ ...prev, aboutDevBio: e.target.value }))}
+                      placeholder="About the creator."
+                      className="bg-muted/50 border-none rounded-xl min-h-[100px]"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Core Expertise (Comma Separated)</Label>
+                    <Input 
+                      value={formData.aboutDevExpertise} 
+                      onChange={(e) => setFormData(prev => ({ ...prev, aboutDevExpertise: e.target.value }))}
+                      placeholder="E.g. Python Backend, AI Integration, Next.js"
+                      className="bg-muted/50 border-none h-12 rounded-xl"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="general">

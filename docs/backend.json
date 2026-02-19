@@ -30,6 +30,10 @@
         "logoUrl": { "type": "string", "format": "uri" },
         "alertMessage": { "type": "string" },
         "showAlert": { "type": "boolean" },
+        "aboutMission": { "type": "string", "description": "The mission statement for NexaAI." },
+        "aboutVision": { "type": "string", "description": "The long-term vision for NexaAI." },
+        "aboutDevBio": { "type": "string", "description": "A short bio about the developer." },
+        "aboutDevExpertise": { "type": "string", "description": "Comma-separated list of skills." },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },

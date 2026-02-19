@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User, Zap, Info, Code, GraduationCap, Brain, Pencil, Rocket, Sparkles, Target, CheckCircle2 } from 'lucide-react'
@@ -49,6 +50,10 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const { user } = useUser()
   const router = useRouter()
   const hasSyncedRef = useRef(false)
+
+  // Global Settings for About Content
+  const settingsRef = useMemoFirebase(() => db ? doc(db, 'settings', 'global') : null, [db]);
+  const { data: settings } = useDoc(settingsRef);
 
   // Profile Sync
   const userProfileRef = useMemoFirebase(() => {
@@ -150,6 +155,12 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
     </SidebarMenuItem>
   );
 
+  // Default about content if not set in admin
+  const aboutMission = settings?.aboutMission || "NexaAI is an intelligent AI assistant built to think fast, respond smart, and actually solve real problems. It's not just another chatbot throwing generic replies; it's designed to assist with clarity, structure, and precision.";
+  const aboutVision = settings?.aboutVision || "NexaAI is evolving into more than a chatbot. Our future goals include smarter memory systems, multi-agent AI architecture, and developer-grade assistance. This is just the beginning.";
+  const aboutDevBio = settings?.aboutDevBio || "Rupesh is a student AI engineer focused on full-stack development and intelligent system design. He builds with a clear mission: to create AI tools that are practical, scalable, and actually useful.";
+  const expertiseList = settings?.aboutDevExpertise ? settings.aboutDevExpertise.split(',').map((s: string) => s.trim()) : ["Python Backend", "Angular & TypeScript", "AI Integration", "System Optimization"];
+
   return (
     <Sidebar collapsible="icon" className="border-r border-border/40 bg-background">
       <SidebarHeader className="p-4 flex flex-col gap-4">
@@ -158,7 +169,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
              <div className="h-9 w-9 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 transition-transform group-hover:scale-105">
                 <Zap className="h-5 w-5 text-white fill-current" />
              </div>
-             <span className="font-black text-lg tracking-tighter uppercase italic">NexaAI</span>
+             <span className="font-black text-lg tracking-tighter uppercase italic">{settings?.appName || 'NexaAI'}</span>
           </div>
           <div className="flex items-center gap-1">
             <Dialog>
@@ -179,7 +190,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                       <Zap className="h-8 w-8 text-white fill-current" />
                     </div>
                     <div>
-                      <DialogTitle className="text-3xl font-black tracking-tight">About NexaAI</DialogTitle>
+                      <DialogTitle className="text-3xl font-black tracking-tight">About {settings?.appName || 'NexaAI'}</DialogTitle>
                       <DialogDescription className="text-primary font-bold text-sm">Your Intelligence Co-Pilot</DialogDescription>
                     </div>
                   </div>
@@ -190,11 +201,11 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                     <div className="space-y-4">
                       <div className="flex items-center gap-2 text-primary">
                         <Rocket className="h-5 w-5" />
-                        <h3 className="font-black uppercase tracking-widest text-xs">What is NexaAI?</h3>
+                        <h3 className="font-black uppercase tracking-widest text-xs">What is {settings?.appName || 'NexaAI'}?</h3>
                       </div>
                       <div className="p-6 rounded-2xl bg-primary/5 border border-primary/10 space-y-4">
                         <p className="text-sm font-medium leading-relaxed text-foreground/80">
-                          NexaAI is an intelligent AI assistant built to think fast, respond smart, and actually solve real problems. It&apos;s not just another chatbot throwing generic replies; it&apos;s designed to assist with clarity, structure, and precision.
+                          {aboutMission}
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {[
@@ -217,7 +228,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                     <div className="space-y-4">
                       <div className="flex items-center gap-2 text-primary">
                         <Sparkles className="h-5 w-5" />
-                        <h3 className="font-black uppercase tracking-widest text-xs">What Makes NexaAI Different?</h3>
+                        <h3 className="font-black uppercase tracking-widest text-xs">What Makes It Different?</h3>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         {[
@@ -250,12 +261,12 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                            </div>
                         </div>
                         <p className="text-sm font-medium leading-relaxed text-foreground/80">
-                          Rupesh is a student AI engineer focused on full-stack development and intelligent system design. He builds with a clear mission: to create AI tools that are practical, scalable, and actually useful.
+                          {aboutDevBio}
                         </p>
                         <div className="space-y-2">
                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Core Expertise</p>
                           <div className="flex flex-wrap gap-2">
-                            {["Python Backend", "Angular & TypeScript", "AI Integration", "System Optimization"].map((skill, i) => (
+                            {expertiseList.map((skill, i) => (
                               <span key={i} className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold border border-primary/20">
                                 {skill}
                               </span>
@@ -273,7 +284,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                       </div>
                       <div className="p-5 rounded-2xl bg-gradient-to-br from-primary/10 to-transparent border border-primary/5">
                         <p className="text-sm font-medium text-foreground/80 leading-relaxed italic">
-                          "NexaAI is evolving into more than a chatbot. Our future goals include smarter memory systems, multi-agent AI architecture, and developer-grade assistance. This is just the beginning."
+                          "{aboutVision}"
                         </p>
                       </div>
                     </div>
