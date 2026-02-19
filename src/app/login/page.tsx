@@ -6,8 +6,7 @@ import { useAuth, useUser } from '@/firebase';
 import { 
   initiateEmailSignIn, 
   initiateEmailSignUp, 
-  initiateGoogleSignIn,
-  initiateAnonymousSignIn
+  initiateGoogleSignIn
 } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,9 +59,8 @@ export default function LoginPage() {
     }
   };
 
-  const handleAnonymousSignIn = () => {
-    setIsLoading(true);
-    initiateAnonymousSignIn(auth);
+  const handleSkip = () => {
+    router.push('/');
   };
 
   if (isUserLoading || user) {
@@ -200,7 +198,7 @@ export default function LoginPage() {
               Continue with Google
             </Button>
 
-            <Button variant="ghost" className="w-full h-12 rounded-2xl gap-2 font-medium text-muted-foreground hover:text-foreground active:scale-[0.98] transition-all" onClick={handleAnonymousSignIn} disabled={isLoading}>
+            <Button variant="ghost" className="w-full h-12 rounded-2xl gap-2 font-medium text-muted-foreground hover:text-foreground active:scale-[0.98] transition-all" onClick={handleSkip} disabled={isLoading}>
               Skip for now
               <ArrowRight className="h-4 w-4" />
             </Button>

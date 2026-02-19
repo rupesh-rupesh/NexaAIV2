@@ -26,13 +26,6 @@ function ChatPageContent() {
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // Auth Guard
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login')
-    }
-  }, [user, isUserLoading, router])
-
   // Fetch User Profile for AI context
   const userProfileRef = useMemoFirebase(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: profile } = useDoc(userProfileRef);
@@ -73,6 +66,15 @@ function ChatPageContent() {
   }, [messages, isTyping])
 
   const handleSendMessage = async (content: string, attachments?: Attachment[]) => {
+    if (!user) {
+      toast({
+        title: "Guest Mode",
+        description: "Please log in to save your chat history and use AI features.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     if (!db || !user?.uid) return;
     
     let currentActiveId = activeId;
@@ -230,7 +232,7 @@ function ChatPageContent() {
     else if (!isMobile && open) setOpen(false)
   }
 
-  if (isUserLoading || !user) {
+  if (isUserLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
