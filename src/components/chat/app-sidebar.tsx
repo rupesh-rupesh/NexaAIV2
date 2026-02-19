@@ -166,24 +166,31 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border/40 bg-background">
-      <SidebarHeader className="p-4 flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-2">
+      <SidebarHeader className="p-4 flex flex-col gap-4 border-b border-border/5">
+        <div className="relative flex items-center justify-center w-full min-h-[40px]">
+          {/* Centered Brand Name */}
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
-             <div className="h-9 w-9 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 transition-transform group-hover:scale-105">
-                <Zap className="h-5 w-5 text-white fill-current" />
-             </div>
-             <span className="font-black text-lg tracking-tighter uppercase italic">{settings?.appName || 'NexaAI'}</span>
+             <span className="font-black text-xl tracking-tighter uppercase italic text-primary">
+               {settings?.appName || 'NexaAI'}
+             </span>
           </div>
-          <div className="flex items-center gap-1">
+
+          {/* Collapsed view fallback */}
+          <div className="hidden group-data-[collapsible=icon]:flex h-9 w-9 bg-primary rounded-xl items-center justify-center shadow-lg shadow-primary/20">
+             <Zap className="h-5 w-5 text-white fill-current" />
+          </div>
+
+          {/* Actions - Pushed to the right */}
+          <div className="absolute right-0 flex items-center gap-1 group-data-[collapsible=icon]:hidden">
             <Dialog>
               <DialogTrigger asChild>
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="h-10 w-10 rounded-xl hover:bg-muted text-muted-foreground shrink-0 border border-transparent hover:border-border transition-all"
+                  className="h-8 w-8 rounded-lg hover:bg-muted text-muted-foreground shrink-0 transition-all"
                   title="About NexaAI"
                 >
-                  <Info className="h-5 w-5" />
+                  <Info className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 rounded-3xl border-none shadow-2xl backdrop-blur-2xl bg-card/90">
@@ -193,7 +200,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                       <Zap className="h-8 w-8 text-white fill-current" />
                     </div>
                     <div>
-                      <DialogTitle className="text-3xl font-black tracking-tight">About {settings?.appName || 'NexaAI'}</DialogTitle>
+                      <DialogTitle className="text-3xl font-black tracking-tight">{settings?.appName || 'NexaAI'}</DialogTitle>
                       <DialogDescription className="text-primary font-bold text-sm">Your Intelligence Co-Pilot</DialogDescription>
                     </div>
                   </div>
@@ -299,10 +306,10 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
               variant="ghost" 
               size="icon" 
               onClick={handleCreateNewChat}
-              className="h-10 w-10 rounded-xl hover:bg-muted text-muted-foreground shrink-0 border border-transparent hover:border-border transition-all"
+              className="h-8 w-8 rounded-lg hover:bg-muted text-muted-foreground shrink-0 transition-all"
               title="New Chat"
             >
-              <SquarePen className="h-5 w-5" />
+              <SquarePen className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -409,3 +416,4 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
     </Sidebar>
   )
 }
+    
