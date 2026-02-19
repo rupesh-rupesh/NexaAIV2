@@ -6,7 +6,6 @@ import { useAuth, useUser } from '@/firebase';
 import { 
   initiateEmailSignIn, 
   initiateEmailSignUp, 
-  initiateAnonymousSignIn, 
   initiateGoogleSignIn,
   initiatePasswordReset 
 } from '@/firebase/non-blocking-login';
@@ -68,11 +67,6 @@ export default function LoginPage() {
       });
       setIsLoading(false);
     }
-  };
-
-  const handleAnonymousSignIn = () => {
-    setIsLoading(true);
-    initiateAnonymousSignIn(auth);
   };
 
   if (isUserLoading || user) {
@@ -177,9 +171,6 @@ export default function LoginPage() {
             <Button variant="outline" className="w-full gap-2" onClick={handleGoogleSignIn} disabled={isLoading}>
               <Chrome className="h-4 w-4" />
               Sign in with Google
-            </Button>
-            <Button variant="ghost" className="w-full" onClick={handleAnonymousSignIn} disabled={isLoading}>
-              Continue as Guest
             </Button>
           </CardFooter>
         </Card>

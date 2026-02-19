@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -75,7 +74,7 @@
     }
   },
   "auth": {
-    "providers": ["password", "anonymous", "google.com"]
+    "providers": ["password", "google.com"]
   },
   "firestore": {
     "structure": [
