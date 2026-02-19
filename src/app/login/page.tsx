@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -7,14 +6,15 @@ import { useAuth, useUser } from '@/firebase';
 import { 
   initiateEmailSignIn, 
   initiateEmailSignUp, 
-  initiateGoogleSignIn 
+  initiateGoogleSignIn,
+  initiateAnonymousSignIn
 } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Zap, Loader2, Chrome, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { Zap, Loader2, Chrome, ShieldCheck, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
@@ -58,6 +58,11 @@ export default function LoginPage() {
       });
       setIsLoading(false);
     }
+  };
+
+  const handleAnonymousSignIn = () => {
+    setIsLoading(true);
+    initiateAnonymousSignIn(auth);
   };
 
   if (isUserLoading || user) {
@@ -189,10 +194,15 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <CardFooter className="flex flex-col gap-4 pb-8 px-6">
+          <CardFooter className="flex flex-col gap-3 pb-8 px-6">
             <Button variant="outline" className="w-full h-12 rounded-2xl gap-3 font-bold border-muted-foreground/10 hover:bg-muted active:scale-[0.98] transition-all" onClick={handleGoogleSignIn} disabled={isLoading}>
               <Chrome className="h-5 w-5" />
               Continue with Google
+            </Button>
+
+            <Button variant="ghost" className="w-full h-12 rounded-2xl gap-2 font-medium text-muted-foreground hover:text-foreground active:scale-[0.98] transition-all" onClick={handleAnonymousSignIn} disabled={isLoading}>
+              Skip for now
+              <ArrowRight className="h-4 w-4" />
             </Button>
             
             <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-xl border border-primary/10">
