@@ -12,7 +12,7 @@ import { generateChatTitle } from '@/ai/flows/generate-chat-title-flow'
 import { Sparkles, MessageSquarePlus, Zap, Code, Search, ArrowRight, Loader2, Bot } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Toaster } from '@/components/ui/toaster'
-import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { collection, query, orderBy, doc, serverTimestamp } from 'firebase/firestore'
 import { useToast } from '@/hooks/use-toast'
 
@@ -32,6 +32,10 @@ function ChatPageContent() {
       router.push('/login')
     }
   }, [user, isUserLoading, router])
+
+  // Fetch User Profile for AI context
+  const userProfileRef = useMemoFirebase(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
+  const { data: profile } = useDoc(userProfileRef);
 
   // Conversations Subscription for titles and sidebar
   const conversationsQuery = useMemoFirebase(() => {
@@ -131,7 +135,11 @@ function ChatPageContent() {
           content: m.content
         }))
 
+      // Use the profile name or the auth name
+      const userName = profile?.displayName || user?.displayName || 'Friend';
+
       const result = await aiConversationalResponse({
+        userName,
         message: userMessage,
         conversationHistory: history,
         attachments: attachments?.map(a => ({ 
