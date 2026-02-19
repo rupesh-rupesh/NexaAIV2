@@ -41,11 +41,19 @@ const generateChatTitleFlow = ai.defineFlow(
     outputSchema: GenerateChatTitleOutputSchema,
   },
   async (input) => {
-    const { output } = await generateChatTitlePrompt(input);
-    if (!output) {
-      return { title: 'New Conversation' };
+    try {
+      const { output } = await generateChatTitlePrompt(input);
+      if (!output) {
+        return { title: 'New Conversation' };
+      }
+      return output;
+    } catch (error: any) {
+      // If we hit a quota limit, return a default title instead of failing
+      if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
+        return { title: 'New Conversation' };
+      }
+      throw error;
     }
-    return output;
   }
 );
 
