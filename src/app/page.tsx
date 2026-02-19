@@ -9,7 +9,7 @@ import { ChatInput } from '@/components/chat/chat-input'
 import { Attachment } from '@/lib/chat-store'
 import { aiConversationalResponse } from '@/ai/flows/ai-conversational-response-flow'
 import { generateChatTitle } from '@/ai/flows/generate-chat-title-flow'
-import { Sparkles, MessageSquarePlus, Zap, Code, Search, ArrowRight, Loader2, Bot } from 'lucide-react'
+import { Sparkles, MessageSquarePlus, Zap, Code, Search, ArrowRight, Loader2, Bot, GraduationCap, Brain, Pencil, Rocket } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Toaster } from '@/components/ui/toaster'
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
@@ -269,7 +269,7 @@ function ChatPageContent() {
           <ScrollArea ref={scrollRef} className="flex-1">
             <div className="flex flex-col min-h-full">
               {!messages || messages.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center p-6 gap-12 max-w-4xl mx-auto w-full mt-12 sm:mt-24">
+                <div className="flex-1 flex flex-col items-center justify-center p-6 gap-12 max-w-5xl mx-auto w-full mt-12 sm:mt-24">
                   <div className="flex flex-col items-center gap-6 text-center animate-in fade-in zoom-in-95 duration-1000">
                     <div className="relative group">
                       <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
@@ -282,17 +282,43 @@ function ChatPageContent() {
                         Hello, I'm <span className="text-primary">NexaAI</span>.
                       </h2>
                       <p className="text-muted-foreground text-lg sm:text-xl max-w-lg font-medium leading-relaxed">
-                        Your intelligent companion for coding, creativity, and deep insights.
+                        Your intelligent companion for coding, exams, startups, and beyond.
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
                     {[
-                      { icon: <Code className="h-5 w-5" />, title: "Code Guru", desc: "Refactor code or build components", prompt: "Can you help me write a performant React custom hook for handling window resizing?" },
-                      { icon: <Sparkles className="h-5 w-5" />, title: "Creative Flow", desc: "Write stories or brand taglines", prompt: "I need 5 catchy taglines for a futuristic travel agency focused on Mars." },
-                      { icon: <Search className="h-5 w-5" />, title: "Knowledge Base", desc: "Summarize complex topics easily", prompt: "Explain the concept of Quantum Entanglement like I'm five." },
-                      { icon: <MessageSquarePlus className="h-5 w-5" />, title: "Strategy Session", desc: "Brainstorm business or dev ideas", prompt: "Help me brainstorm a monetization strategy for a niche community app." }
+                      { 
+                        icon: <Code className="h-5 w-5" />, 
+                        title: "Coding a project", 
+                        desc: "Architect or refactor your code", 
+                        prompt: "I want to start a new web project using Next.js and Tailwind. Can you help me architect the file structure and core components?" 
+                      },
+                      { 
+                        icon: <GraduationCap className="h-5 w-5" />, 
+                        title: "Preparing for exams", 
+                        desc: "Study plans and knowledge quizzes", 
+                        prompt: "I have a big exam coming up. Can you help me create a study plan and quiz me on the key concepts of my subject?" 
+                      },
+                      { 
+                        icon: <Brain className="h-5 w-5" />, 
+                        title: "Learning concepts", 
+                        desc: "Roadmaps for mastering topics", 
+                        prompt: "I want to learn a new complex topic. Can you explain it to me using simple analogies and provide a roadmap for mastery?" 
+                      },
+                      { 
+                        icon: <Pencil className="h-5 w-5" />, 
+                        title: "Creating content", 
+                        desc: "Blog posts, scripts, and brainstorms", 
+                        prompt: "Help me brainstorm and outline an engaging blog post or video script about a specific topic." 
+                      },
+                      { 
+                        icon: <Rocket className="h-5 w-5" />, 
+                        title: "Building a startup", 
+                        desc: "Refine ideas and identify challenges", 
+                        prompt: "I have a startup idea. Can you help me refine the value proposition and identify potential market challenges?" 
+                      }
                     ].map((card, i) => (
                       <button 
                         key={i} 
@@ -307,7 +333,7 @@ function ChatPageContent() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <h3 className="font-bold text-sm text-foreground mb-0.5">{card.title}</h3>
-                          <p className="text-xs text-muted-foreground font-medium">{card.desc}</p>
+                          <p className="text-xs text-muted-foreground font-medium line-clamp-2">{card.desc}</p>
                         </div>
                         <ArrowRight className="h-4 w-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-primary" />
                       </button>
