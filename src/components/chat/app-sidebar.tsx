@@ -1,7 +1,6 @@
-
 "use client"
 
-import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User, Zap, Info } from 'lucide-react'
+import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User, Zap, Info, Code, GraduationCap, Brain, Pencil, Rocket, Sparkles, Target, CheckCircle2 } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -35,6 +34,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { ScrollArea } from '@/components/ui/scroll-area'
 
 interface AppSidebarProps {
   activeId: string | null
@@ -172,29 +172,113 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                   <Info className="h-5 w-5" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-md rounded-3xl border-none shadow-2xl backdrop-blur-xl bg-card/80">
-                <DialogHeader className="flex flex-col items-center gap-4 text-center">
-                  <div className="h-16 w-16 bg-primary rounded-2xl flex items-center justify-center shadow-xl shadow-primary/20">
-                    <Zap className="h-10 w-10 text-white fill-current" />
+              <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 rounded-3xl border-none shadow-2xl backdrop-blur-2xl bg-card/90">
+                <DialogHeader className="p-8 pb-4">
+                  <div className="flex items-center gap-4">
+                    <div className="h-14 w-14 bg-primary rounded-2xl flex items-center justify-center shadow-xl shadow-primary/20">
+                      <Zap className="h-8 w-8 text-white fill-current" />
+                    </div>
+                    <div>
+                      <DialogTitle className="text-3xl font-black tracking-tight">About NexaAI</DialogTitle>
+                      <DialogDescription className="text-primary font-bold text-sm">Your Intelligence Co-Pilot</DialogDescription>
+                    </div>
                   </div>
-                  <DialogTitle className="text-3xl font-black tracking-tight">Meet NexaAI</DialogTitle>
-                  <DialogDescription className="text-muted-foreground font-medium text-md leading-relaxed">
-                    An emotionally intelligent, protective, and engaging companion designed to bridge the gap between AI and human connection.
-                  </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-6 pt-4">
-                  <div className="p-5 rounded-2xl bg-primary/5 border border-primary/10">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-primary mb-2">Developed By</h4>
-                    <p className="text-sm font-bold text-foreground">Rupesh</p>
-                    <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                      Rupesh is a driven tech builder focusing on AI and backend systems, approaching technology with an engineer’s mindset and long-term vision.
-                    </p>
+                <ScrollArea className="flex-1 p-8 pt-0">
+                  <div className="space-y-8 pb-8">
+                    {/* Vision Section */}
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 text-primary">
+                        <Rocket className="h-5 w-5" />
+                        <h3 className="font-black uppercase tracking-widest text-xs">What is NexaAI?</h3>
+                      </div>
+                      <div className="p-6 rounded-2xl bg-primary/5 border border-primary/10 space-y-4">
+                        <p className="text-sm font-medium leading-relaxed text-foreground/80">
+                          NexaAI is an intelligent AI assistant built to think fast, respond smart, and actually solve real problems. It&apos;s not just another chatbot throwing generic replies; it&apos;s designed to assist with clarity, structure, and precision.
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {[
+                            { icon: <Code className="h-4 w-4" />, text: "Coding a project" },
+                            { icon: <GraduationCap className="h-4 w-4" />, text: "Preparing for exams" },
+                            { icon: <Brain className="h-4 w-4" />, text: "Learning new concepts" },
+                            { icon: <Pencil className="h-4 w-4" />, text: "Creating content" },
+                            { icon: <Rocket className="h-4 w-4" />, text: "Building a startup" }
+                          ].map((item, i) => (
+                            <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-background/50 border border-border/50">
+                              <div className="text-primary">{item.icon}</div>
+                              <span className="text-xs font-bold">{item.text}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Differentiator Section */}
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 text-primary">
+                        <Sparkles className="h-5 w-5" />
+                        <h3 className="font-black uppercase tracking-widest text-xs">What Makes NexaAI Different?</h3>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {[
+                          "Structured responses", "Practical solutions", "Debugging support",
+                          "Code generation", "Clear explanations", "Smart flow"
+                        ].map((feat, i) => (
+                          <div key={i} className="flex items-center gap-2 p-3 rounded-xl bg-muted/30 border border-border/40">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                            <span className="text-[11px] font-bold">{feat}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Developer Section */}
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 text-primary">
+                        <User className="h-5 w-5" />
+                        <h3 className="font-black uppercase tracking-widest text-xs">About the Developer</h3>
+                      </div>
+                      <div className="p-6 rounded-2xl bg-muted/20 border border-border/50 space-y-4">
+                        <div className="flex items-center gap-4">
+                           <Avatar className="h-12 w-12 border-2 border-primary/20">
+                             <AvatarImage src="https://picsum.photos/seed/rupesh/100/100" />
+                             <AvatarFallback>RD</AvatarFallback>
+                           </Avatar>
+                           <div>
+                             <p className="font-black text-lg">Rupesh</p>
+                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">AI Engineer & Full-Stack Developer</p>
+                           </div>
+                        </div>
+                        <p className="text-sm font-medium leading-relaxed text-foreground/80">
+                          Rupesh is a student AI engineer focused on full-stack development and intelligent system design. He builds with a clear mission: to create AI tools that are practical, scalable, and actually useful.
+                        </p>
+                        <div className="space-y-2">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Core Expertise</p>
+                          <div className="flex flex-wrap gap-2">
+                            {["Python Backend", "Angular & TypeScript", "AI Integration", "System Optimization"].map((skill, i) => (
+                              <span key={i} className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold border border-primary/20">
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Vision Section */}
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 text-primary">
+                        <Target className="h-5 w-5" />
+                        <h3 className="font-black uppercase tracking-widest text-xs">The Vision</h3>
+                      </div>
+                      <div className="p-5 rounded-2xl bg-gradient-to-br from-primary/10 to-transparent border border-primary/5">
+                        <p className="text-sm font-medium text-foreground/80 leading-relaxed italic">
+                          "NexaAI is evolving into more than a chatbot. Our future goals include smarter memory systems, multi-agent AI architecture, and developer-grade assistance. This is just the beginning."
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="p-5 rounded-2xl bg-muted/30 border border-border/50">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">Version</h4>
-                    <p className="text-sm font-bold text-foreground">Flash 2.5 Preview</p>
-                  </div>
-                </div>
+                </ScrollArea>
               </DialogContent>
             </Dialog>
             <Button 
