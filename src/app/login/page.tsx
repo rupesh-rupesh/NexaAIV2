@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -51,11 +52,10 @@ export default function LoginPage() {
       const userEmail = result.user.email;
       
       if (userEmail) {
-        // Send reset email so user can set a password for this account
         await initiatePasswordReset(auth, userEmail);
         toast({
           title: "Google Sign-In Successful",
-          description: "A password reset link has been sent to your email so you can set an account password.",
+          description: "A password reset link has been sent to your email to set an account password.",
         });
       }
     } catch (error: any) {
@@ -71,7 +71,7 @@ export default function LoginPage() {
 
   if (isUserLoading || user) {
     return (
-      <div className="flex h-screen w-full items-center justify-center">
+      <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -80,27 +80,32 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
       <div className="w-full max-w-md space-y-8">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
-            <Zap className="h-6 w-6" />
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="relative group">
+             <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
+             <div className="relative h-14 w-14 bg-primary text-primary-foreground rounded-2xl flex items-center justify-center shadow-xl">
+                <Zap className="h-8 w-8 fill-current" />
+             </div>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">NexaAI</h1>
-          <p className="text-sm text-muted-foreground">The ultimate AI conversational companion</p>
+          <div className="space-y-1">
+            <h1 className="text-4xl font-black tracking-tight">NexaAI</h1>
+            <p className="text-sm text-muted-foreground font-medium">Your personal emotionally intelligent companion</p>
+          </div>
         </div>
 
-        <Card className="border-none shadow-xl">
+        <Card className="border-none shadow-2xl bg-card/80 backdrop-blur-md rounded-3xl">
           <Tabs defaultValue="login" className="w-full">
-            <CardHeader>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+            <CardHeader className="pb-2">
+              <TabsList className="grid w-full grid-cols-2 p-1 bg-muted/50 rounded-2xl h-12">
+                <TabsTrigger value="login" className="rounded-xl font-bold">Login</TabsTrigger>
+                <TabsTrigger value="signup" className="rounded-xl font-bold">Sign Up</TabsTrigger>
               </TabsList>
             </CardHeader>
-            <CardContent>
-              <TabsContent value="login">
+            <CardContent className="space-y-4 pt-4">
+              <TabsContent value="login" className="mt-0">
                 <form onSubmit={handleEmailSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email" className="text-xs font-bold text-muted-foreground ml-1">EMAIL</Label>
                     <Input 
                       id="email" 
                       type="email" 
@@ -109,10 +114,11 @@ export default function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={isLoading}
+                      className="bg-muted/50 border-none h-12 rounded-2xl px-4 font-medium"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Password</Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="password" className="text-xs font-bold text-muted-foreground ml-1">PASSWORD</Label>
                     <Input 
                       id="password" 
                       type="password" 
@@ -120,17 +126,18 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isLoading}
+                      className="bg-muted/50 border-none h-12 rounded-2xl px-4"
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" className="w-full h-12 rounded-2xl font-black text-md shadow-lg shadow-primary/20 active:scale-[0.98] transition-all" disabled={isLoading}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Sign In'}
                   </Button>
                 </form>
               </TabsContent>
-              <TabsContent value="signup">
+              <TabsContent value="signup" className="mt-0">
                 <form onSubmit={handleEmailSignUp} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="signup-email" className="text-xs font-bold text-muted-foreground ml-1">EMAIL</Label>
                     <Input 
                       id="signup-email" 
                       type="email" 
@@ -139,10 +146,11 @@ export default function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={isLoading}
+                      className="bg-muted/50 border-none h-12 rounded-2xl px-4 font-medium"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">Password</Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="signup-password" className="text-xs font-bold text-muted-foreground ml-1">PASSWORD</Label>
                     <Input 
                       id="signup-password" 
                       type="password" 
@@ -150,30 +158,34 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isLoading}
+                      className="bg-muted/50 border-none h-12 rounded-2xl px-4"
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" className="w-full h-12 rounded-2xl font-black text-md shadow-lg shadow-primary/20 active:scale-[0.98] transition-all" disabled={isLoading}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Create Account'}
                   </Button>
                 </form>
               </TabsContent>
             </CardContent>
           </Tabs>
-          <div className="relative px-6 py-4">
-            <div className="absolute inset-0 flex items-center px-6">
-              <span className="w-full border-t" />
+          <div className="relative px-8 py-4">
+            <div className="absolute inset-0 flex items-center px-8">
+              <span className="w-full border-t border-muted" />
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+            <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest text-muted-foreground">
+              <span className="bg-card/0 backdrop-blur-0 px-3">or</span>
             </div>
           </div>
-          <CardFooter className="flex flex-col gap-4">
-            <Button variant="outline" className="w-full gap-2" onClick={handleGoogleSignIn} disabled={isLoading}>
-              <Chrome className="h-4 w-4" />
-              Sign in with Google
+          <CardFooter className="pb-8">
+            <Button variant="outline" className="w-full h-12 rounded-2xl gap-3 font-bold border-muted-foreground/10 hover:bg-muted active:scale-[0.98] transition-all" onClick={handleGoogleSignIn} disabled={isLoading}>
+              <Chrome className="h-5 w-5" />
+              Continue with Google
             </Button>
           </CardFooter>
         </Card>
+        <p className="text-center text-[11px] text-muted-foreground/60 font-medium px-8">
+            By continuing, you agree to our Terms of Service and Privacy Policy.
+        </p>
       </div>
     </div>
   );

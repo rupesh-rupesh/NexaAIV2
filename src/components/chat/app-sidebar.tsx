@@ -23,7 +23,7 @@ import { useAuth, useUser, useFirestore, useCollection, useDoc, useMemoFirebase,
 import { signOut } from 'firebase/auth'
 import { collection, doc, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { isToday, isYesterday } from 'date-fns'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useRouter } from 'next/navigation'
@@ -40,6 +40,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const db = useFirestore()
   const { user } = useUser()
   const router = useRouter()
+  const hasSyncedRef = useRef(false)
 
   // Profile Sync
   const userProfileRef = useMemoFirebase(() => {
@@ -49,12 +50,14 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
+  // Sync profile data to DB only ONCE upon first sign-up
   useEffect(() => {
-    if (user && userProfileRef && !isProfileLoading && !profile) {
+    if (user && userProfileRef && !isProfileLoading && !profile && !hasSyncedRef.current) {
+      hasSyncedRef.current = true;
       setDocumentNonBlocking(userProfileRef, {
         id: user.uid,
         email: user.email || '',
-        displayName: user.displayName || 'Guest User',
+        displayName: user.displayName || user.email?.split('@')[0] || 'User',
         avatarUrl: user.photoURL || '',
         preferredTheme: theme || 'system',
         isAdmin: false,
@@ -158,15 +161,6 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
               title="New Chat"
             >
               <SquarePen className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => isMobile ? setOpenMobile(false) : setOpen(false)}
-              className="hidden group-data-[collapsible=icon]:hidden h-9 w-9 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground shrink-0"
-              title="Close sidebar"
-            >
-              <X className="h-5 w-5" />
             </Button>
           </div>
         </div>
