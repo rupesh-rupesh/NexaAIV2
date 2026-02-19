@@ -1,7 +1,7 @@
 
 "use client"
 
-import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, Search, SquarePen, ChevronDown, LayoutDashboard } from 'lucide-react'
+import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, Search, SquarePen, ChevronDown, LayoutDashboard, User } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -61,6 +61,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
         avatarUrl: user.photoURL || '',
         preferredTheme: theme || 'system',
         isAdmin: false, // Default to non-admin
+        gender: '',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -250,15 +251,19 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56 rounded-xl shadow-xl border-border/50">
+                <DropdownMenuItem onClick={() => router.push('/profile')} className="rounded-lg h-10">
+                  <User className="mr-2 h-4 w-4" />
+                  <span>My Profile</span>
+                </DropdownMenuItem>
                 {profile?.isAdmin && (
                   <>
                     <DropdownMenuItem onClick={() => router.push('/admin')} className="rounded-lg h-10 font-bold text-primary">
                       <LayoutDashboard className="mr-2 h-4 w-4" />
                       <span>Admin Dashboard</span>
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
                   </>
                 )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-lg h-10">
                   {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
                   <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>

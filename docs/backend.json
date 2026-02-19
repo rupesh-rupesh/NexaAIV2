@@ -12,6 +12,7 @@
         "displayName": { "type": "string" },
         "avatarUrl": { "type": "string", "format": "uri" },
         "preferredTheme": { "type": "string" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other", "Prefer not to say"] },
         "isAdmin": { "type": "boolean", "description": "Flag to identify admin users." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
