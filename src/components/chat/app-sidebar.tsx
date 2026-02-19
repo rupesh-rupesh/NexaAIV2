@@ -1,7 +1,7 @@
 
 "use client"
 
-import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User } from 'lucide-react'
+import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User, Zap } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -147,17 +147,17 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
       <SidebarHeader className="p-4 flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
-             <div className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center">
-                <MessageSquarePlus className="h-5 w-5 text-white" />
+             <div className="h-9 w-9 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 transition-transform group-hover:scale-105">
+                <Zap className="h-5 w-5 text-white fill-current" />
              </div>
-             <span className="font-bold text-sm">Conversations</span>
+             <span className="font-black text-lg tracking-tighter uppercase italic">NexaAI</span>
           </div>
           <div className="flex items-center gap-1">
             <Button 
               variant="ghost" 
               size="icon" 
               onClick={handleCreateNewChat}
-              className="h-9 w-9 rounded-lg hover:bg-muted text-muted-foreground shrink-0"
+              className="h-10 w-10 rounded-xl hover:bg-muted text-muted-foreground shrink-0 border border-transparent hover:border-border transition-all"
               title="New Chat"
             >
               <SquarePen className="h-5 w-5" />
@@ -170,7 +170,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
         {isConversationsLoading ? (
           <div className="flex flex-col gap-4 p-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-8 w-full bg-muted animate-pulse rounded-md" />
+              <div key={i} className="h-10 w-full bg-muted animate-pulse rounded-xl" />
             ))}
           </div>
         ) : (
@@ -203,10 +203,10 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
             )}
             
             {conversations && conversations.length === 0 && !isConversationsLoading && (
-              <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden opacity-40">
-                <MessageSquarePlus className="h-8 w-8 mx-auto mb-2" />
-                <p className="text-[10px] italic">
-                  Start a new conversation
+              <div className="px-4 py-12 text-center group-data-[collapsible=icon]:hidden opacity-40">
+                <MessageSquarePlus className="h-8 w-8 mx-auto mb-2 text-primary" />
+                <p className="text-[10px] font-bold uppercase tracking-widest">
+                  Start your first chat
                 </p>
               </div>
             )}
@@ -219,41 +219,44 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton className="h-12 rounded-xl hover:bg-muted group-data-[collapsible=icon]:p-0">
-                  <Avatar className="h-8 w-8 border border-border/50">
+                <SidebarMenuButton className="h-14 rounded-2xl hover:bg-muted group-data-[collapsible=icon]:p-0 transition-all border border-transparent hover:border-border shadow-sm">
+                  <Avatar className="h-9 w-9 border border-border/50 shadow-sm">
                     <AvatarImage src={profile?.avatarUrl || user?.photoURL || ''} />
                     <AvatarFallback className="bg-primary/10 text-primary">
                       <UserCircle className="h-5 w-5" />
                     </AvatarFallback>
                   </Avatar>
-                  <div className="flex-1 flex items-center justify-between min-w-0 group-data-[collapsible=icon]:hidden ml-2">
-                    <span className="truncate text-sm font-medium">
+                  <div className="flex-1 flex flex-col items-start justify-center min-w-0 group-data-[collapsible=icon]:hidden ml-3">
+                    <span className="truncate text-sm font-bold tracking-tight">
                       {profile?.displayName || user?.displayName || 'Guest'}
                     </span>
-                    <ChevronDown className="h-4 w-4 text-muted-foreground ml-2" />
+                    <span className="truncate text-[10px] text-muted-foreground font-medium">
+                      {user?.email}
+                    </span>
                   </div>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground ml-2 group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="w-56 rounded-xl shadow-xl border-border/50">
-                <DropdownMenuItem onClick={() => router.push('/profile')} className="rounded-lg h-10">
-                  <User className="mr-2 h-4 w-4" />
+              <DropdownMenuContent side="top" align="start" className="w-64 p-2 rounded-2xl shadow-2xl border-border/50 backdrop-blur-xl bg-background/95">
+                <DropdownMenuItem onClick={() => router.push('/profile')} className="rounded-xl h-11 cursor-pointer font-medium">
+                  <User className="mr-3 h-4 w-4 text-muted-foreground" />
                   <span>My Profile</span>
                 </DropdownMenuItem>
                 {profile?.isAdmin && (
                   <>
-                    <DropdownMenuItem onClick={() => router.push('/admin')} className="rounded-lg h-10 font-bold text-primary">
-                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                    <DropdownMenuItem onClick={() => router.push('/admin')} className="rounded-xl h-11 cursor-pointer font-bold text-primary hover:text-primary hover:bg-primary/10">
+                      <LayoutDashboard className="mr-3 h-4 w-4" />
                       <span>Admin Dashboard</span>
                     </DropdownMenuItem>
                   </>
                 )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-lg h-10">
-                  {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                <DropdownMenuSeparator className="my-2" />
+                <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-xl h-11 cursor-pointer font-medium">
+                  {theme === 'dark' ? <Sun className="mr-3 h-4 w-4 text-muted-foreground" /> : <Moon className="mr-3 h-4 w-4 text-muted-foreground" />}
                   <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleSignOut} className="rounded-lg h-10 text-destructive focus:text-destructive">
-                  <LogOut className="mr-2 h-4 w-4" />
+                <DropdownMenuItem onClick={handleSignOut} className="rounded-xl h-11 cursor-pointer font-bold text-destructive hover:text-destructive hover:bg-destructive/10">
+                  <LogOut className="mr-3 h-4 w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
