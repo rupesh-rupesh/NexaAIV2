@@ -3,22 +3,19 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Save, ArrowLeft, User, Mail, UserCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Loader2, ArrowLeft, User, Mail, UserCircle, ShieldCheck } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const db = useFirestore();
   const router = useRouter();
-  const { toast } = useToast();
 
   const userProfileRef = useMemoFirebase(() => (db && user?.uid) ? doc(db, 'users', user.uid) : null, [db, user?.uid]);
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
@@ -34,13 +31,13 @@ export default function ProfilePage() {
       setFormData({
         displayName: profile.displayName || '',
         avatarUrl: profile.avatarUrl || '',
-        gender: profile.gender || ''
+        gender: profile.gender || 'Not Specified'
       });
     } else if (user && !isProfileLoading) {
         setFormData({
             displayName: user.displayName || user.email?.split('@')[0] || '',
             avatarUrl: user.photoURL || '',
-            gender: ''
+            gender: 'Not Specified'
         });
     }
   }, [profile, user, isProfileLoading]);
@@ -51,21 +48,6 @@ export default function ProfilePage() {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
-
-  const handleSave = () => {
-    if (!userProfileRef) return;
-    
-    // Explicitly update the database with local state
-    updateDocumentNonBlocking(userProfileRef, {
-      ...formData,
-      updatedAt: serverTimestamp()
-    });
-
-    toast({
-      title: "Profile Updated",
-      description: "Your changes have been saved to the database."
-    });
-  };
 
   if (isUserLoading || isProfileLoading) {
     return (
@@ -83,8 +65,8 @@ export default function ProfilePage() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Profile Settings</h1>
-            <p className="text-muted-foreground font-medium">Customize your appearance on NexaAI.</p>
+            <h1 className="text-3xl font-bold tracking-tight">Your Profile</h1>
+            <p className="text-muted-foreground font-medium">Your identity on NexaAI, managed by your login provider.</p>
           </div>
         </div>
 
@@ -92,7 +74,7 @@ export default function ProfilePage() {
           <div className="h-32 bg-gradient-to-r from-primary/30 to-accent/30" />
           <CardHeader className="relative -mt-16 flex flex-col items-center">
             <div className="relative group">
-              <Avatar className="h-32 w-32 border-4 border-background shadow-2xl transition-transform group-hover:scale-105 duration-300">
+              <Avatar className="h-32 w-32 border-4 border-background shadow-2xl">
                 <AvatarImage src={formData.avatarUrl || user?.photoURL || ''} />
                 <AvatarFallback className="bg-primary/10 text-primary">
                   <UserCircle className="h-16 w-16" />
@@ -114,9 +96,8 @@ export default function ProfilePage() {
                 <Input 
                   id="displayName" 
                   value={formData.displayName} 
-                  onChange={(e) => setFormData(prev => ({ ...prev, displayName: e.target.value }))}
-                  className="bg-background/50 border-none h-12 rounded-xl focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-                  placeholder="Your Name"
+                  disabled
+                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground font-medium"
                 />
               </div>
 
@@ -131,45 +112,25 @@ export default function ProfilePage() {
                   disabled
                   className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground font-mono text-sm"
                 />
-                <p className="text-[10px] text-muted-foreground font-medium italic px-1 opacity-60">Verified via authentication provider.</p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="gender" className="text-xs font-bold uppercase tracking-wider text-muted-foreground/60">Gender</Label>
-                <Select 
-                    value={formData.gender} 
-                    onValueChange={(val) => setFormData(prev => ({ ...prev, gender: val }))}
-                >
-                  <SelectTrigger className="bg-background/50 border-none h-12 rounded-xl font-medium">
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="Male">Male</SelectItem>
-                    <SelectItem value="Female">Female</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                    <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="avatarUrl" className="text-xs font-bold uppercase tracking-wider text-muted-foreground/60">Avatar Image URL</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/60">Gender</Label>
                 <Input 
-                  id="avatarUrl" 
-                  value={formData.avatarUrl} 
-                  onChange={(e) => setFormData(prev => ({ ...prev, avatarUrl: e.target.value }))}
-                  className="bg-background/50 border-none h-12 rounded-xl focus:ring-2 focus:ring-primary/20 font-medium"
-                  placeholder="https://example.com/photo.jpg"
+                  value={formData.gender} 
+                  disabled
+                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground font-medium"
                 />
               </div>
             </div>
+
+            <div className="mt-8 p-4 rounded-2xl bg-primary/5 border border-primary/10 flex items-start gap-3">
+                <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                    This profile information is synchronized with your authentication provider. To change these details, please update them directly in your Google or account settings.
+                </p>
+            </div>
           </CardContent>
-          <CardFooter className="flex justify-end border-t bg-muted/10 p-6">
-            <Button onClick={handleSave} className="gap-2 px-10 h-12 rounded-xl shadow-xl shadow-primary/20 font-bold active:scale-95 transition-all">
-              <Save className="h-4 w-4" />
-              Save Profile
-            </Button>
-          </CardFooter>
         </Card>
       </div>
     </div>
