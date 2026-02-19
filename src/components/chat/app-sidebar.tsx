@@ -1,7 +1,7 @@
 
 "use client"
 
-import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User, Zap } from 'lucide-react'
+import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User, Zap, Info } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -27,6 +27,14 @@ import { useEffect, useMemo, useRef } from 'react'
 import { isToday, isYesterday } from 'date-fns'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useRouter } from 'next/navigation'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 interface AppSidebarProps {
   activeId: string | null
@@ -153,6 +161,42 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
              <span className="font-black text-lg tracking-tighter uppercase italic">NexaAI</span>
           </div>
           <div className="flex items-center gap-1">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-10 w-10 rounded-xl hover:bg-muted text-muted-foreground shrink-0 border border-transparent hover:border-border transition-all"
+                  title="About NexaAI"
+                >
+                  <Info className="h-5 w-5" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md rounded-3xl border-none shadow-2xl backdrop-blur-xl bg-card/80">
+                <DialogHeader className="flex flex-col items-center gap-4 text-center">
+                  <div className="h-16 w-16 bg-primary rounded-2xl flex items-center justify-center shadow-xl shadow-primary/20">
+                    <Zap className="h-10 w-10 text-white fill-current" />
+                  </div>
+                  <DialogTitle className="text-3xl font-black tracking-tight">Meet NexaAI</DialogTitle>
+                  <DialogDescription className="text-muted-foreground font-medium text-md leading-relaxed">
+                    An emotionally intelligent, protective, and engaging companion designed to bridge the gap between AI and human connection.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-6 pt-4">
+                  <div className="p-5 rounded-2xl bg-primary/5 border border-primary/10">
+                    <h4 className="text-xs font-black uppercase tracking-widest text-primary mb-2">Developed By</h4>
+                    <p className="text-sm font-bold text-foreground">Rupesh</p>
+                    <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+                      Rupesh is a driven tech builder focusing on AI and backend systems, approaching technology with an engineer’s mindset and long-term vision.
+                    </p>
+                  </div>
+                  <div className="p-5 rounded-2xl bg-muted/30 border border-border/50">
+                    <h4 className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">Version</h4>
+                    <p className="text-sm font-bold text-foreground">Flash 2.5 Preview</p>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
             <Button 
               variant="ghost" 
               size="icon" 
