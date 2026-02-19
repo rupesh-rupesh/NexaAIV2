@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
@@ -205,6 +206,26 @@ function ChatPageContent() {
     await generateAIResponse(activeId, lastUserMessage, lastAttachments)
   }
 
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    if (!activeId || !db || !user?.uid || !messages) return
+    const messageIndex = messages.findIndex(m => m.id === messageId)
+    if (messageIndex === -1) return
+
+    // Update the message content
+    updateDocumentNonBlocking(doc(db, 'users', user.uid, 'conversations', activeId, 'messages', messageId), {
+      content: newContent,
+      timestamp: new Date().toISOString()
+    });
+
+    // Delete all subsequent messages
+    for (let i = messageIndex + 1; i < messages.length; i++) {
+      deleteDocumentNonBlocking(doc(db, 'users', user.uid, 'conversations', activeId, 'messages', messages[i].id));
+    }
+
+    // Trigger new AI response
+    await generateAIResponse(activeId, newContent, messages[messageIndex].attachments)
+  }
+
   const handleContainerClick = () => {
     if (isMobile && openMobile) setOpenMobile(false)
     else if (!isMobile && open) setOpen(false)
@@ -307,6 +328,7 @@ function ChatPageContent() {
                         attachments: m.attachments
                       }} 
                       onRegenerate={handleRegenerate} 
+                      onEdit={handleEditMessage}
                     />
                   ))}
                   {isTyping && (

@@ -1,22 +1,24 @@
 
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Message } from '@/lib/chat-store'
 import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
-import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download, Zap, FileText } from 'lucide-react'
+import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download, Zap, FileText, Pencil, X as CloseIcon } from 'lucide-react'
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow'
 import { useToast } from '@/hooks/use-toast'
 import { useUser } from '@/firebase'
+import { Textarea } from '@/components/ui/textarea'
 
 interface MessageBubbleProps {
   message: Message
   onRegenerate?: (messageId: string) => void
+  onEdit?: (messageId: string, newContent: string) => void
 }
 
-export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
+export function MessageBubble({ message, onRegenerate, onEdit }: MessageBubbleProps) {
   const isAi = message.role === 'model'
   const { user } = useUser()
   const [copied, setCopied] = useState(false)
@@ -24,9 +26,11 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [displayedContent, setDisplayedContent] = useState(message.content)
   const [isTyping, setIsTyping] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editContent, setEditContent] = useState(message.content)
+  const editRef = useRef<HTMLTextAreaElement>(null)
   const { toast } = useToast()
   
-  // Fetch user avatar from Google (photoURL) or use a generated fallback
   const userAvatar = user?.photoURL || `https://picsum.photos/seed/${user?.uid || 'guest'}/100/100`
   const userDisplayName = user?.displayName || "You"
 
@@ -50,6 +54,14 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
       setIsTyping(false)
     }
   }, [isAi, message.content, message.timestamp])
+
+  useEffect(() => {
+    if (isEditing && editRef.current) {
+      editRef.current.focus()
+      editRef.current.style.height = 'auto'
+      editRef.current.style.height = `${editRef.current.scrollHeight}px`
+    }
+  }, [isEditing])
 
   const handleCopy = async () => {
     try {
@@ -84,6 +96,13 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
     }
   }
 
+  const handleSaveEdit = () => {
+    if (editContent.trim() && editContent !== message.content) {
+      onEdit?.(message.id, editContent.trim())
+    }
+    setIsEditing(false)
+  }
+
   return (
     <div className={cn(
       "group flex w-full flex-col gap-2 py-6 transition-colors duration-300",
@@ -112,9 +131,19 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
             <div className="text-[13px] font-bold tracking-tight text-foreground/90">
               {isAi ? "NexaAI" : userDisplayName}
             </div>
+            {!isAi && !isEditing && (
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setIsEditing(true)}
+                className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:bg-primary/10 hover:text-primary"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+            )}
           </div>
           
-          {message.attachments && message.attachments.length > 0 && (
+          {message.attachments && message.attachments.length > 0 && !isEditing && (
             <div className="flex flex-wrap gap-2 mt-2 mb-2">
               {message.attachments.map((file, i) => (
                 <div key={i} className="relative group max-w-[280px] rounded-xl overflow-hidden border bg-background shadow-sm hover:shadow-md transition-all">
@@ -159,9 +188,46 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
           )}
 
           <div className="prose prose-sm dark:prose-invert max-w-none text-[15px] leading-relaxed tracking-normal break-words whitespace-pre-wrap text-foreground/90 font-medium">
-            {displayedContent}
-            {isTyping && (
-              <span className="inline-flex w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle rounded-full" />
+            {isEditing ? (
+              <div className="mt-2 space-y-3">
+                <Textarea
+                  ref={editRef}
+                  value={editContent}
+                  onChange={(e) => {
+                    setEditContent(e.target.value)
+                    e.target.style.height = 'auto'
+                    e.target.style.height = `${e.target.scrollHeight}px`
+                  }}
+                  className="min-h-[60px] w-full rounded-2xl bg-muted/50 border-primary/20 focus-visible:ring-primary shadow-inner"
+                />
+                <div className="flex items-center gap-2 justify-end">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => {
+                      setIsEditing(false)
+                      setEditContent(message.content)
+                    }}
+                    className="rounded-xl h-9 px-4 font-bold"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    onClick={handleSaveEdit}
+                    className="rounded-xl h-9 px-4 font-bold shadow-lg shadow-primary/20"
+                  >
+                    Save & Send
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {displayedContent}
+                {isTyping && (
+                  <span className="inline-flex w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle rounded-full" />
+                )}
+              </>
             )}
           </div>
 
