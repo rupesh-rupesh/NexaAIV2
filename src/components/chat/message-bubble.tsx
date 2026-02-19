@@ -1,14 +1,15 @@
+
 "use client"
 
 import { useState, useEffect } from 'react'
 import { Message } from '@/lib/chat-store'
 import { cn } from '@/lib/utils'
 import Image from 'next/image'
-import { PlaceHolderImages } from '@/lib/placeholder-images'
 import { Button } from '@/components/ui/button'
 import { Copy, ThumbsUp, ThumbsDown, Volume2, RotateCcw, Check, Loader2, FileIcon, Download, Zap, FileText } from 'lucide-react'
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow'
 import { useToast } from '@/hooks/use-toast'
+import { useUser } from '@/firebase'
 
 interface MessageBubbleProps {
   message: Message
@@ -17,6 +18,7 @@ interface MessageBubbleProps {
 
 export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const isAi = message.role === 'model'
+  const { user } = useUser()
   const [copied, setCopied] = useState(false)
   const [liked, setLiked] = useState<boolean | null>(null)
   const [isSpeaking, setIsSpeaking] = useState(false)
@@ -24,8 +26,9 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
   const [isTyping, setIsTyping] = useState(false)
   const { toast } = useToast()
   
-  const userAvatarObj = PlaceHolderImages.find(img => img.id === 'user-avatar')
-  const userAvatar = userAvatarObj?.imageUrl || "https://picsum.photos/seed/user/100/100"
+  // Fetch user avatar from Google (photoURL) or use a generated fallback
+  const userAvatar = user?.photoURL || `https://picsum.photos/seed/${user?.uid || 'guest'}/100/100`
+  const userDisplayName = user?.displayName || "You"
 
   useEffect(() => {
     const isRecent = Date.now() - new Date(message.timestamp).getTime() < 1000
@@ -93,7 +96,7 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
               <Zap className="h-5 w-5 text-white fill-current" />
             </div>
           ) : (
-            <div className="relative h-9 w-9 overflow-hidden rounded-full border border-border/50 bg-accent">
+            <div className="relative h-9 w-9 overflow-hidden rounded-full border border-border/50 bg-accent shadow-sm">
               <Image
                 src={userAvatar}
                 alt="User"
@@ -107,7 +110,7 @@ export function MessageBubble({ message, onRegenerate }: MessageBubbleProps) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center justify-between">
             <div className="text-[13px] font-bold tracking-tight text-foreground/90">
-              {isAi ? "NexaAI" : "You"}
+              {isAi ? "NexaAI" : userDisplayName}
             </div>
           </div>
           
