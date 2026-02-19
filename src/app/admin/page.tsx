@@ -3,15 +3,15 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Save, RotateCcw, ShieldAlert, Palette, LayoutDashboard, ArrowLeft } from 'lucide-react';
+import { Loader2, Save, RotateCcw, ShieldAlert, Palette, LayoutDashboard, ArrowLeft, Settings2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminDashboard() {
@@ -80,6 +80,7 @@ export default function AdminDashboard() {
     setFormData(prev => ({
       ...prev,
       primaryColor: '262 83% 58%', // Default indigo
+      appName: 'NexaAI'
     }));
   };
 
@@ -96,31 +97,31 @@ export default function AdminDashboard() {
       <div className="mx-auto max-w-4xl space-y-8">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => router.push('/')}>
+            <Button variant="ghost" size="icon" onClick={() => router.push('/')} className="rounded-full">
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
-              <p className="text-muted-foreground font-medium">Manage global application settings and branding.</p>
+              <h1 className="text-3xl font-black tracking-tight">Admin Dashboard</h1>
+              <p className="text-muted-foreground font-medium">100% control over NexaAI branding and settings.</p>
             </div>
           </div>
-          <Button onClick={handleSave} className="gap-2 shadow-lg shadow-primary/20">
+          <Button onClick={handleSave} className="gap-2 shadow-lg shadow-primary/20 h-11 px-6 rounded-2xl">
             <Save className="h-4 w-4" />
             Save Changes
           </Button>
         </div>
 
         <Tabs defaultValue="branding" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-8 h-12 p-1 bg-card border rounded-xl shadow-sm">
-            <TabsTrigger value="branding" className="rounded-lg gap-2">
+          <TabsList className="grid w-full grid-cols-3 mb-8 h-14 p-1 bg-card/50 backdrop-blur-md border rounded-2xl shadow-sm">
+            <TabsTrigger value="branding" className="rounded-xl gap-2 font-bold h-11">
               <Palette className="h-4 w-4" />
               Branding
             </TabsTrigger>
-            <TabsTrigger value="general" className="rounded-lg gap-2">
+            <TabsTrigger value="general" className="rounded-xl gap-2 font-bold h-11">
               <LayoutDashboard className="h-4 w-4" />
-              General
+              System
             </TabsTrigger>
-            <TabsTrigger value="alerts" className="rounded-lg gap-2">
+            <TabsTrigger value="alerts" className="rounded-xl gap-2 font-bold h-11">
               <ShieldAlert className="h-4 w-4" />
               Alerts
             </TabsTrigger>
@@ -128,23 +129,27 @@ export default function AdminDashboard() {
 
           <TabsContent value="branding">
             <div className="grid gap-6">
-              <Card className="border-none shadow-xl">
+              <Card className="border-none shadow-xl bg-card/50 backdrop-blur-sm rounded-3xl">
                 <CardHeader>
-                  <CardTitle>Look & Feel</CardTitle>
-                  <CardDescription>Customize the visual identity of NexaAI.</CardDescription>
+                  <CardTitle className="flex items-center gap-2">
+                    <Palette className="h-5 w-5 text-primary" />
+                    Look & Feel
+                  </CardTitle>
+                  <CardDescription>Customize the visual identity of your application.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-2">
-                    <Label htmlFor="appName">Application Name</Label>
+                    <Label htmlFor="appName" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Application Name</Label>
                     <Input 
                       id="appName" 
                       value={formData.appName} 
                       onChange={(e) => setFormData(prev => ({ ...prev, appName: e.target.value }))}
-                      className="bg-muted/50 border-none h-12 rounded-xl"
+                      className="bg-muted/50 border-none h-12 rounded-xl font-medium"
+                      placeholder="NexaAI"
                     />
                   </div>
                   <div className="space-y-4">
-                    <Label>Primary Color (HSL)</Label>
+                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Primary Color (HSL)</Label>
                     <div className="flex items-center gap-4">
                       <Input 
                         value={formData.primaryColor} 
@@ -153,14 +158,18 @@ export default function AdminDashboard() {
                         className="font-mono bg-muted/50 border-none h-12 rounded-xl"
                       />
                       <div 
-                        className="h-12 w-12 rounded-xl shadow-inner border border-white/10" 
+                        className="h-12 w-12 rounded-xl shadow-inner border border-white/10 shrink-0" 
                         style={{ backgroundColor: `hsl(${formData.primaryColor})` }}
                       />
-                      <Button variant="outline" size="icon" onClick={resetTheme} className="h-12 w-12 rounded-xl" title="Reset Theme">
+                      <Button variant="outline" size="icon" onClick={resetTheme} className="h-12 w-12 rounded-xl shrink-0" title="Reset to Defaults">
                         <RotateCcw className="h-4 w-4" />
                       </Button>
                     </div>
-                    <p className="text-xs text-muted-foreground font-medium italic">Example: Indigo is "262 83% 58%", Slate is "215 25% 27%"</p>
+                    <div className="p-3 rounded-xl bg-primary/5 border border-primary/10">
+                      <p className="text-[10px] text-muted-foreground font-medium leading-relaxed">
+                        Tip: Use HSL format. Example: Indigo is <code className="text-primary">262 83% 58%</code>, Rose is <code className="text-primary">346 84% 61%</code>.
+                      </p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -168,20 +177,23 @@ export default function AdminDashboard() {
           </TabsContent>
 
           <TabsContent value="general">
-            <Card className="border-none shadow-xl">
+            <Card className="border-none shadow-xl bg-card/50 backdrop-blur-sm rounded-3xl">
               <CardHeader>
-                <CardTitle>System Config</CardTitle>
-                <CardDescription>Core application behaviors.</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings2 className="h-5 w-5 text-primary" />
+                  System Config
+                </CardTitle>
+                <CardDescription>Control core assets and system behaviors.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
-                  <Label htmlFor="logoUrl">Logo URL</Label>
+                  <Label htmlFor="logoUrl" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Logo URL</Label>
                   <Input 
                     id="logoUrl" 
                     value={formData.logoUrl} 
                     onChange={(e) => setFormData(prev => ({ ...prev, logoUrl: e.target.value }))}
                     placeholder="https://example.com/logo.png"
-                    className="bg-muted/50 border-none h-12 rounded-xl"
+                    className="bg-muted/50 border-none h-12 rounded-xl font-medium"
                   />
                 </div>
               </CardContent>
@@ -189,16 +201,19 @@ export default function AdminDashboard() {
           </TabsContent>
 
           <TabsContent value="alerts">
-            <Card className="border-none shadow-xl">
+            <Card className="border-none shadow-xl bg-card/50 backdrop-blur-sm rounded-3xl">
               <CardHeader>
-                <CardTitle>Announcement Banner</CardTitle>
-                <CardDescription>Broadcast messages to all users.</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldAlert className="h-5 w-5 text-primary" />
+                  Global Announcements
+                </CardTitle>
+                <CardDescription>Broadcast messages to all users in real-time.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex items-center justify-between space-x-2 p-4 bg-muted/30 rounded-2xl">
+                <div className="flex items-center justify-between space-x-2 p-5 bg-primary/5 border border-primary/10 rounded-2xl">
                   <div className="space-y-0.5">
-                    <Label>Show Alert Banner</Label>
-                    <p className="text-sm text-muted-foreground">Toggle visibility for the site-wide announcement.</p>
+                    <Label className="font-bold text-sm">Show Alert Banner</Label>
+                    <p className="text-xs text-muted-foreground">Toggle visibility for the site-wide announcement banner.</p>
                   </div>
                   <Switch 
                     checked={formData.showAlert} 
@@ -206,13 +221,13 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="alertMessage">Alert Message</Label>
+                  <Label htmlFor="alertMessage" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Banner Message</Label>
                   <Input 
                     id="alertMessage" 
                     value={formData.alertMessage} 
                     onChange={(e) => setFormData(prev => ({ ...prev, alertMessage: e.target.value }))}
-                    placeholder="E.g., System maintenance scheduled for Sunday."
-                    className="bg-muted/50 border-none h-12 rounded-xl"
+                    placeholder="E.g., System maintenance scheduled for Sunday at 2 PM PST."
+                    className="bg-muted/50 border-none h-12 rounded-xl font-medium"
                   />
                 </div>
               </CardContent>

@@ -7,15 +7,14 @@ import { useAuth, useUser } from '@/firebase';
 import { 
   initiateEmailSignIn, 
   initiateEmailSignUp, 
-  initiateGoogleSignIn,
-  initiatePasswordReset 
+  initiateGoogleSignIn 
 } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Zap, Loader2, Chrome } from 'lucide-react';
+import { Zap, Loader2, Chrome, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
@@ -48,16 +47,7 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     try {
-      const result = await initiateGoogleSignIn(auth);
-      const userEmail = result.user.email;
-      
-      if (userEmail) {
-        await initiatePasswordReset(auth, userEmail);
-        toast({
-          title: "Google Sign-In Successful",
-          description: "A password reset link has been sent to your email to set an account password.",
-        });
-      }
+      await initiateGoogleSignIn(auth);
     } catch (error: any) {
       console.error("Google Sign-In Error:", error);
       toast({
@@ -93,7 +83,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <Card className="border-none shadow-2xl bg-card/80 backdrop-blur-md rounded-3xl">
+        <Card className="border-none shadow-2xl bg-card/80 backdrop-blur-md rounded-3xl overflow-hidden">
           <Tabs defaultValue="login" className="w-full">
             <CardHeader className="pb-2">
               <TabsList className="grid w-full grid-cols-2 p-1 bg-muted/50 rounded-2xl h-12">
@@ -105,11 +95,11 @@ export default function LoginPage() {
               <TabsContent value="login" className="mt-0">
                 <form onSubmit={handleEmailSignIn} className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="email" className="text-xs font-bold text-muted-foreground ml-1">EMAIL</Label>
+                    <Label htmlFor="email" className="text-xs font-bold text-muted-foreground ml-1">EMAIL / ADMIN USER</Label>
                     <Input 
                       id="email" 
                       type="email" 
-                      placeholder="name@example.com" 
+                      placeholder="admin@nexaai.com" 
                       required 
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -168,6 +158,7 @@ export default function LoginPage() {
               </TabsContent>
             </CardContent>
           </Tabs>
+          
           <div className="relative px-8 py-4">
             <div className="absolute inset-0 flex items-center px-8">
               <span className="w-full border-t border-muted" />
@@ -176,11 +167,19 @@ export default function LoginPage() {
               <span className="bg-card/0 backdrop-blur-0 px-3">or</span>
             </div>
           </div>
-          <CardFooter className="pb-8">
+
+          <CardFooter className="flex flex-col gap-4 pb-8 px-6">
             <Button variant="outline" className="w-full h-12 rounded-2xl gap-3 font-bold border-muted-foreground/10 hover:bg-muted active:scale-[0.98] transition-all" onClick={handleGoogleSignIn} disabled={isLoading}>
               <Chrome className="h-5 w-5" />
               Continue with Google
             </Button>
+            
+            <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-xl border border-primary/10">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <p className="text-[10px] text-muted-foreground font-medium">
+                Admin users should sign in with their registered email/password.
+              </p>
+            </div>
           </CardFooter>
         </Card>
         <p className="text-center text-[11px] text-muted-foreground/60 font-medium px-8">

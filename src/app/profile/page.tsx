@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Loader2, ArrowLeft, User, Mail, UserCircle, ShieldCheck } from 'lucide-react';
+import { Loader2, ArrowLeft, User, Mail, UserCircle, ShieldCheck, Lock } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 export default function ProfilePage() {
@@ -65,12 +65,12 @@ export default function ProfilePage() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Your Profile</h1>
-            <p className="text-muted-foreground font-medium">Your identity on NexaAI, managed by your login provider.</p>
+            <h1 className="text-3xl font-black tracking-tight">Your Profile</h1>
+            <p className="text-muted-foreground font-medium">Your account details synced from your provider.</p>
           </div>
         </div>
 
-        <Card className="border-none shadow-xl overflow-hidden bg-card/50 backdrop-blur-sm">
+        <Card className="border-none shadow-xl overflow-hidden bg-card/50 backdrop-blur-sm rounded-3xl">
           <div className="h-32 bg-gradient-to-r from-primary/30 to-accent/30" />
           <CardHeader className="relative -mt-16 flex flex-col items-center">
             <div className="relative group">
@@ -86,49 +86,64 @@ export default function ProfilePage() {
               <CardDescription className="font-medium text-muted-foreground/70">{user?.email}</CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6 pt-6">
+          <CardContent className="space-y-6 pt-6 px-8">
             <div className="grid gap-6">
               <div className="space-y-2">
-                <Label htmlFor="displayName" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground/60">
-                    <User className="h-3.5 w-3.5" />
-                    Display Name
+                <Label htmlFor="displayName" className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground/60">
+                    <div className="flex items-center gap-2">
+                        <User className="h-3.5 w-3.5" />
+                        Display Name
+                    </div>
+                    <Lock className="h-3 w-3" />
                 </Label>
                 <Input 
                   id="displayName" 
                   value={formData.displayName} 
                   disabled
-                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground font-medium"
+                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground/80 font-medium"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground/60">
-                    <Mail className="h-3.5 w-3.5" />
-                    Email Address
+                <Label htmlFor="email" className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground/60">
+                    <div className="flex items-center gap-2">
+                        <Mail className="h-3.5 w-3.5" />
+                        Email Address
+                    </div>
+                    <Lock className="h-3 w-3" />
                 </Label>
                 <Input 
                   id="email" 
                   value={user?.email || ''} 
                   disabled
-                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground font-mono text-sm"
+                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground/80 font-mono text-sm"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/60">Gender</Label>
+                <Label className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground/60">
+                    <div className="flex items-center gap-2">
+                        <User className="h-3.5 w-3.5" />
+                        Gender
+                    </div>
+                    <Lock className="h-3 w-3" />
+                </Label>
                 <Input 
                   value={formData.gender} 
                   disabled
-                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground font-medium"
+                  className="bg-muted/30 border-none h-12 rounded-xl cursor-not-allowed text-muted-foreground/80 font-medium"
                 />
               </div>
             </div>
 
-            <div className="mt-8 p-4 rounded-2xl bg-primary/5 border border-primary/10 flex items-start gap-3">
-                <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                    This profile information is synchronized with your authentication provider. To change these details, please update them directly in your Google or account settings.
-                </p>
+            <div className="mt-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 flex items-start gap-4">
+                <ShieldCheck className="h-6 w-6 text-primary shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                    <p className="text-xs font-bold uppercase tracking-tighter text-primary">Identity Protection</p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        Your profile data is managed by your authentication provider. To update your name, email, or photo, please change them in your Google Account or external provider settings.
+                    </p>
+                </div>
             </div>
           </CardContent>
         </Card>
