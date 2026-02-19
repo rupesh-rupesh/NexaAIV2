@@ -1,7 +1,7 @@
 
 "use client"
 
-import { Plus, MessageSquare, Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, Search, SquarePen, ChevronDown, LayoutDashboard, User } from 'lucide-react'
+import { Trash2, UserCircle, LogOut, Sun, Moon, MessageSquarePlus, X, SquarePen, ChevronDown, LayoutDashboard, User } from 'lucide-react'
 import { 
   Sidebar, 
   SidebarHeader, 
@@ -17,14 +17,13 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { useAuth, useUser, useFirestore, useCollection, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { signOut } from 'firebase/auth'
 import { collection, doc, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { isToday, isYesterday } from 'date-fns'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useRouter } from 'next/navigation'
@@ -41,7 +40,6 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const db = useFirestore()
   const { user } = useUser()
   const router = useRouter()
-  const [searchQuery, setSearchQuery] = useState('')
 
   // Profile Sync
   const userProfileRef = useMemoFirebase(() => {
@@ -52,7 +50,6 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
   useEffect(() => {
-    // Only attempt to create/sync profile if we have a user and we've confirmed the profile doesn't exist via isLoading: false
     if (user && userProfileRef && !isProfileLoading && !profile) {
       setDocumentNonBlocking(userProfileRef, {
         id: user.uid,
@@ -60,7 +57,7 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
         displayName: user.displayName || 'Guest User',
         avatarUrl: user.photoURL || '',
         preferredTheme: theme || 'system',
-        isAdmin: false, // Default to non-admin
+        isAdmin: false,
         gender: '',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -79,28 +76,22 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
 
   const { data: conversations, isLoading: isConversationsLoading } = useCollection(conversationsQuery);
 
-  // Filtered and Grouped conversations
-  const filteredConversations = useMemo(() => {
-    if (!conversations) return [];
-    return conversations.filter(conv => 
-      conv.title.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [conversations, searchQuery]);
-
   const groupedConversations = useMemo(() => {
     const today: any[] = [];
     const yesterday: any[] = [];
     const older: any[] = [];
 
-    filteredConversations.forEach((conv) => {
-      const date = conv.updatedAt instanceof Timestamp ? conv.updatedAt.toDate() : new Date();
-      if (isToday(date)) today.push(conv);
-      else if (isYesterday(date)) yesterday.push(conv);
-      else older.push(conv);
-    });
+    if (conversations) {
+      conversations.forEach((conv) => {
+        const date = conv.updatedAt instanceof Timestamp ? conv.updatedAt.toDate() : new Date();
+        if (isToday(date)) today.push(conv);
+        else if (isYesterday(date)) yesterday.push(conv);
+        else older.push(conv);
+      });
+    }
 
     return { today, yesterday, older };
-  }, [filteredConversations]);
+  }, [conversations]);
 
   const handleSignOut = () => signOut(auth);
 
@@ -151,34 +142,33 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
   return (
     <Sidebar collapsible="icon" className="border-r border-border/40 bg-background">
       <SidebarHeader className="p-4 flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 group-data-[collapsible=icon]:hidden">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search" 
-              className="pl-9 h-11 bg-muted/50 border-none rounded-xl focus-visible:ring-1 focus-visible:ring-primary/20"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
+             <div className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center">
+                <MessageSquarePlus className="h-5 w-5 text-white" />
+             </div>
+             <span className="font-bold text-sm">Conversations</span>
           </div>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={handleCreateNewChat}
-            className="h-11 w-11 rounded-xl hover:bg-muted text-muted-foreground shrink-0"
-            title="New Chat"
-          >
-            <SquarePen className="h-5 w-5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => isMobile ? setOpenMobile(false) : setOpen(false)}
-            className="hidden group-data-[collapsible=icon]:hidden h-11 w-11 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground shrink-0"
-            title="Close sidebar"
-          >
-            <X className="h-5 w-5" />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleCreateNewChat}
+              className="h-9 w-9 rounded-lg hover:bg-muted text-muted-foreground shrink-0"
+              title="New Chat"
+            >
+              <SquarePen className="h-5 w-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => isMobile ? setOpenMobile(false) : setOpen(false)}
+              className="hidden group-data-[collapsible=icon]:hidden h-9 w-9 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground shrink-0"
+              title="Close sidebar"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
       </SidebarHeader>
 
@@ -218,11 +208,11 @@ export function AppSidebar({ activeId, setActiveId }: AppSidebarProps) {
               </SidebarGroup>
             )}
             
-            {filteredConversations.length === 0 && !isConversationsLoading && (
+            {conversations && conversations.length === 0 && !isConversationsLoading && (
               <div className="px-4 py-8 text-center group-data-[collapsible=icon]:hidden opacity-40">
                 <MessageSquarePlus className="h-8 w-8 mx-auto mb-2" />
                 <p className="text-[10px] italic">
-                  {searchQuery ? 'No chats match your search' : 'Start a new conversation'}
+                  Start a new conversation
                 </p>
               </div>
             )}
